@@ -1,4 +1,4 @@
-﻿openapi: 3.0.0
+﻿openapi: 3.0.3
 info:
   title: Event Tracking System API
   description: Rest API for managing and tracking events in the system.
