@@ -309,7 +309,7 @@ paths:
         - Stats
       summary: Get event statistics
       security:
-        - ApiKeyAuth: []
+        - AuthToken: []
       description: Retrieve statistics for events in the system.
       parameters:
         - name: project_id
