@@ -7,6 +7,18 @@ servers:
   - url: 'https://headwayinc.api.com/v1'
     description: Production server
 components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: Every request must include a valid API key in the header for authentication
+    AuthToken:
+      type: apiKey
+      in: header
+      name: X-Auth-Token
+      description: Authentication token for accessing protected resources
+
   schemas:
     AuthToken:
       type: object
@@ -29,13 +41,6 @@ components:
         revoked:
           type: boolean
       required: [ id, token, projectId, createdAt, expiresAt, revoked ]
-
-    securitySchemes:
-      ApiKeyAuth:
-        type: apiKey
-        in: header
-        name: X-Auth-Token
-        description: Every request must include a valid API key in the header for authentication
 
     ProblemJSON:
       type: object
