@@ -186,6 +186,40 @@ components:
               description: Indicates if the project is deleted
           required: [id, api_key, created_at, updated_at, is_deleted]
 paths:
+  /auth/token:
+    post:
+      tags:
+        - Authentication
+      summary: Generate an authentication token
+      description: Generate a new authentication token for accessing the API.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                project_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier for the project
+                owner_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier for the owner of the project
+      responses:
+        '201':
+          description: Token successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthToken'
+        '400':
+          description: Invalid payload (RFC 7807 Problem+JSON)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
   /events:
     post:
       tags:
