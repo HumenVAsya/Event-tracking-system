@@ -20,28 +20,6 @@ components:
       description: Authentication token for accessing protected resources
 
   schemas:
-    AuthToken:
-      type: object
-      description: Authentication token for API access
-      properties:
-        id:
-          type: string
-          format: uuid
-        token:
-          type: string
-        projectId:
-          type: string
-          format: uuid
-        createdAt:
-          type: string
-          format: date-time
-        expiresAt:
-          type: string
-          format: date-time
-        revoked:
-          type: boolean
-      required: [ id, token, projectId, createdAt, expiresAt, revoked ]
-
     ProblemJSON:
       type: object
       description: RFC 7807 Problem+JSON format for error responses
@@ -82,31 +60,17 @@ components:
           type: string
           format: uuid
           description: Unique identifier for the project
-        user_id:
-          type: string
-          format: uuid
-          description: Unique identifier for the user
-        event_type:
+        event_name:
           type: string
           description: Type of the event (e.g. 'click', 'view', 'purchase')
         timestamp:
           type: string
           format: date-time
           description: Timestamp of the event occurrence
-        idempotency_key:
-          type: string
-          description: Unique key to ensure idempotency of the request
         properties:
           type: object
           additionalProperties: true
           description: Additional properties related to the event. For example, product ID, category, etc.
-        context:
-          type: object
-          additionalProperties: true
-          description: Contextual information about the event. For example, user agent, IP address, etc.
-        schema_version:
-          type: string
-          description: Version of the schema used for the event. Defaults to '1.0.0'
       required: [project_id, event_type, timestamp]
 
     StatsEntry:
@@ -116,7 +80,7 @@ components:
           type: string
           format: uuid
           description: Unique identifier for the project
-        event_type:
+        event_name:
           type: string
           description: Type of the event (e.g. 'click', 'view', 'purchase')
         period:
@@ -149,10 +113,6 @@ components:
           type: string
           format: uuid
           description: Unique identifier for the owner of the project
-        owner_email:
-          type: string
-          format: email
-          description: Email address of the project owner. Optional field.
         name:
           type: string
           description: Name of the project
@@ -170,9 +130,6 @@ components:
               type: string
               format: uuid
               description: Unique identifier for the project
-            api_key:
-              type: string
-              description: API key for accessing the project
             created_at:
               type: string
               format: date-time
@@ -181,45 +138,8 @@ components:
               type: string
               format: date-time
               description: Timestamp when the project was last updated
-            is_deleted:
-              type: boolean
-              description: Indicates if the project is deleted
           required: [id, api_key, created_at, updated_at, is_deleted]
 paths:
-  /auth/token:
-    post:
-      tags:
-        - Authentication
-      summary: Generate an authentication token
-      description: Generate a new authentication token for accessing the API.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                project_id:
-                  type: string
-                  format: uuid
-                  description: Unique identifier for the project
-                owner_id:
-                  type: string
-                  format: uuid
-                  description: Unique identifier for the owner of the project
-      responses:
-        '201':
-          description: Token successfully created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthToken'
-        '400':
-          description: Invalid payload (RFC 7807 Problem+JSON)
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemJSON'
   /events:
     post:
       tags:
@@ -228,13 +148,6 @@ paths:
       security:
         - ApiKeyAuth: []
       description: Create a new event in the system.
-      parameters:
-        - name: X-Idempotency-Key
-          in: header
-          required: false
-          schema:
-            type: string
-          description: Unique key to ensure idempotency of the request
       requestBody:
         required: true
         content:
@@ -333,7 +246,7 @@ paths:
             type: string
             format: date-time
           description: End time for the stats period (ISO 8601 format)
-        - name: event_type
+        - name: event_name
           in: query
           required: false
           schema:
