@@ -20,14 +20,18 @@ func NewEventHandler(repo EventRepository) *EventHandler {
 }
 
 func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodPost:
-		h.handlePost(w, r)
-	case http.MethodGet:
-		h.handleGet(w, r)
-	case http.MethodDelete:
+	cleanedPath := strings.TrimSuffix(r.URL.Path, "/")
+
+	if cleanedPath == "/events" {
+		switch r.Method {
+		case http.MethodPost:
+			h.handlePost(w, r)
+		case http.MethodGet:
+			h.handleGet(w, r)
+		}
+	} else if strings.HasPrefix(cleanedPath, "/events/") {
 		h.HandleDelete(w, r)
-	default:
+	} else {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 	}
 }
@@ -81,12 +85,12 @@ func (h *EventHandler) handleGet(w http.ResponseWriter, r *http.Request) {
 func (h *EventHandler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/events/")
 	id := strings.Split(path, "/")[0]
-	
+
 	if id == "" {
 		http.Error(w, "ID is required", http.StatusBadRequest)
 		return
 	}
-	
+
 	ctx := r.Context()
 	if err := h.Repo.Delete(ctx, id); err != nil {
 		if err == mongo.ErrNoDocuments {
@@ -97,6 +101,9 @@ func (h *EventHandler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(http.StatusNoContent)
-
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "Event deleted successfully",
+		"id":      id,
+	})
 }

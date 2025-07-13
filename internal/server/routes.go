@@ -13,9 +13,8 @@ func NewRouter(MDB *mongo.Database) http.Handler {
 	eventRepo := events.NewEventRepository(MDB)
 	eventHandler := events.NewEventHandler(eventRepo)
 
-	mux.Handle("/events/", http.HandlerFunc(eventHandler.Handle))
 	mux.Handle("/events", http.HandlerFunc(eventHandler.Handle))
-
+	mux.Handle("/events/", http.HandlerFunc(eventHandler.Handle))
 	// TODO: Replace with projects package handler
 	mux.Handle("/projects", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Projects handler"))
