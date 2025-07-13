@@ -2,15 +2,19 @@ package server
 
 import (
 	"net/http"
+
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/api/events"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-func NewRouter() http.Handler {
+func NewRouter(MDB *mongo.Database) http.Handler {
 	mux := http.NewServeMux()
 
-	// TODO: Replace with events package handler
-	mux.Handle("/events", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("Events handler"))
-	}))
+	eventRepo := events.NewEventRepository(MDB)
+	eventHandler := events.NewEventHandler(eventRepo)
+
+	mux.Handle("/events/", http.HandlerFunc(eventHandler.Handle))
+	mux.Handle("/events", http.HandlerFunc(eventHandler.Handle))
 
 	// TODO: Replace with projects package handler
 	mux.Handle("/projects", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
