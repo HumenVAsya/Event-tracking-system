@@ -8,19 +8,25 @@ import (
 
 type Event struct {
 	ID        bson.ObjectID `bson:"_id,omitempty" json:"id"`
-	Name      string        `json:"name"`
+	Name      string        `json:"event_name"`
 	Timestamp time.Time     `json:"timestamp"`
+	ProjectId string        `json:"project_id,omitempty"`
+	Properties map[string]interface{} `json:"properties,omitempty"`
 }
 
 type CreateEventRequest struct {
-	Name      string    `json:"name"`
+	Name      string    `json:"event_name"`
 	Timestamp time.Time `json:"timestamp"`
+	ProjectId string    `json:"project_id,omitempty"`
+	Properties map[string]interface{} `json:"properties,omitempty"`
 }
 
 type EventResponse struct {
 	ID        string    `json:"id"`
-	Name      string    `json:"name"`
+	Name      string    `json:"event_name"`
 	Timestamp time.Time `json:"timestamp"`
+	ProjectId string    `json:"project_id,omitempty"`
+	Properties map[string]interface{} `json:"properties,omitempty"`
 }
 
 func (e *Event) ToResponse() EventResponse {
@@ -28,5 +34,7 @@ func (e *Event) ToResponse() EventResponse {
 		ID:        e.ID.Hex(),
 		Name:      e.Name,
 		Timestamp: e.Timestamp,
+		ProjectId: e.ProjectId,
+		Properties: e.Properties,
 	}
 }

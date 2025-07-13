@@ -48,6 +48,8 @@ func (h *EventHandler) handlePost(w http.ResponseWriter, r *http.Request) {
 		ID:        bson.NewObjectID(),
 		Name:      req.Name,
 		Timestamp: req.Timestamp,
+		ProjectId: req.ProjectId,
+		Properties: req.Properties,
 	}
 
 	if evt.Timestamp.IsZero() {
@@ -61,7 +63,10 @@ func (h *EventHandler) handlePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(evt.ToResponse())
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"id":        evt.ID,
+		"timestamp": evt.Timestamp,
+	})
 }
 
 func (h *EventHandler) handleGet(w http.ResponseWriter, r *http.Request) {
