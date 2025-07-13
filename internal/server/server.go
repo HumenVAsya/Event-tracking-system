@@ -3,15 +3,15 @@ package server
 import (
 	"net/http"
 
-	"go.mongodb.org/mongo-driver/v2/mongo"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/api/events"
 )
 
 type Server struct {
 	http.Handler
 }
 
-func NewServer(MDB *mongo.Database) *Server {
-	router := NewRouter(MDB)
+func NewServer(eventsRepo events.EventRepository) *Server {
+	router := NewRouter(eventsRepo)
 
 	return &Server{
 		Handler: router,

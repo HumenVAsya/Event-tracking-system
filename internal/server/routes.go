@@ -4,14 +4,12 @@ import (
 	"net/http"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/api/events"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-func NewRouter(MDB *mongo.Database) http.Handler {
+func NewRouter(eventsRepo events.EventRepository) http.Handler {
 	mux := http.NewServeMux()
 
-	eventRepo := events.NewEventRepository(MDB)
-	eventHandler := events.NewEventHandler(eventRepo)
+	eventHandler := events.NewEventHandler(eventsRepo)
 
 	mux.Handle("/events", http.HandlerFunc(eventHandler.Handle))
 	mux.Handle("/events/", http.HandlerFunc(eventHandler.Handle))
