@@ -3,9 +3,10 @@ package config
 
 import (
 	"log"
+	"os"
 	"time"
 
-	"github.com/ilyakaznacheev/cleanenv"
+	"github.com/joho/godotenv"
 )
 
 const (
@@ -15,28 +16,55 @@ const (
 )
 
 type Config struct {
-	Env         string     `env:"ENV" env-default:"local"`
-	StoragePath string     `env:"STORAGE_PATH" env-default:"./storage"`
+	Env         string
+	StoragePath string
 	HTTPServer  HTTPServer
 	Logger      Logger
 }
 
 type HTTPServer struct {
-	Address     string        `env:"SERVER_ADDRESS" env-default:":3000"`
-	Timeout     time.Duration `env:"SERVER_TIMEOUT" env-default:"4s"`
-	IdleTimeout time.Duration `env:"SERVER_IDLE_TIMEOUT" env-default:"60s"`
+	Address     string
+	Timeout     time.Duration
+	IdleTimeout time.Duration
 }
 
 type Logger struct {
-	Level string `env:"LOG_LEVEL" env-default:"info"`
+	Level string
 }
 
 func MustLoad() *Config {
-	var cfg Config
-
-	if err := cleanenv.ReadEnv(&cfg); err != nil {
-		log.Fatalf("cannot read config from env: %s", err)
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found or error loading it:", err)
 	}
 
-	return &cfg
+	cfg := &Config{
+		Env:         getEnv("ENV", "local"),
+		StoragePath: getEnv("STORAGE_PATH", "./storage"),
+		HTTPServer: HTTPServer{
+			Address:     getEnv("SERVER_ADDRESS", ":3000"),
+			Timeout:     getDurationEnv("SERVER_TIMEOUT", "4s"),
+			IdleTimeout: getDurationEnv("SERVER_IDLE_TIMEOUT", "60s"),
+		},
+		Logger: Logger{
+			Level: getEnv("LOG_LEVEL", "info"),
+		},
+	}
+
+	return cfg
+}
+
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
+}
+
+func getDurationEnv(key, defaultValue string) time.Duration {
+	value := getEnv(key, defaultValue)
+	duration, err := time.ParseDuration(value)
+	if err != nil {
+		log.Fatalf("invalid duration value for %s: %s", key, err)
+	}
+	return duration
 }

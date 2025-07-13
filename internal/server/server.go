@@ -18,11 +18,3 @@ func NewServer(log logger.Interface) *Server {
 			Handler: router,
 	}
 }
-
-// func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
-// 	s.logger.Info("Events endpoint accessed", 
-// 		"method", r.Method,
-// 		"path", r.URL.Path,
-// 	)
-// 	w.Write([]byte("Events handler"))
-// }
