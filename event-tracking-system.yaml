@@ -372,7 +372,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Project'
+                $ref: '#/components/schemas/CreateResponse'
         '400':
           description: Invalid payload (RFC 7807 Problem+JSON)
           content:
