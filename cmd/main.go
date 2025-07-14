@@ -1,53 +1,54 @@
 package main
 
 import (
-	"os"
-	"log"
-	"net/http"	
+	"context"
 	"database/sql"
+	"log"
+	"net/http"
+	"os"
 
 	_ "github.com/lib/pq"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/postgres"
-	"context"
-
 	"github.com/joho/godotenv"
+
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/api/events"
-	appMongo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/mongo"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/config"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/mongo"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/postgres"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/server"
 )
 
 func main() {
-	
-
-	err := godotenv.Load()
-	if err != nil {
+	if err := godotenv.Load(); err != nil {
 		log.Fatal("Error loading .env file")
 	}
 
+	cfg := config.MustLoad()
+
+	appLogger := logger.NewLogger(cfg.Env)
 
 	ctx := context.Background()
-	client := appMongo.GetClient(ctx)
-	mdb := client.Database("event_tracking_system")
-
+	mongoClient := mongo.GetClient(ctx)
+	mdb := mongoClient.Database("event_tracking_system")
 	eventsRepo := events.NewEventRepository(mdb)
 
-	defer func() {
-		if err = client.Disconnect(ctx); err != nil {
-			panic(err)
-		}
-	}()
-
 	connStr := os.Getenv("PG_CONN_STRING")
-    db, err := sql.Open("postgres", connStr)
-    if err != nil {
-        log.Fatal(err)
-    }
-    defer db.Close()
+	db, err := sql.Open("postgres", connStr)
+	if err != nil {
+		appLogger.Error("Failed to connect to PostgreSQL", "error", err)
+	}
+	defer db.Close()
 
-    projectRepo := database.NewPostgresProjectRepository(db)
+	projectRepo := database.NewPostgresProjectRepository(db)
 
-	server := server.NewServer(eventsRepo, projectRepo)
+	srv := server.NewServer(appLogger, eventsRepo, projectRepo)
 
-	log.Println("Server is running on http://localhost:3000")
-	log.Fatal(http.ListenAndServe(":3000", server))
+	appLogger.Info("Server is running on http://localhost:3000")
+	if err := http.ListenAndServe(":3000", srv.Handler); err != nil {
+		appLogger.Error("Server failed to start", "error", err)
+	}
+
+	if err := mongoClient.Disconnect(ctx); err != nil {
+		appLogger.Error("Failed to disconnect Mongo client", "error", err)
+	}
 }

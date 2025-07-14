@@ -3,10 +3,12 @@ module gitlab.com/headway-inc/platform/internship-backend-track/team-projects/go
 go 1.24.4
 
 require (
+  github.com/joho/godotenv v1.5.1
 	github.com/google/uuid v1.6.0
 	github.com/joho/godotenv v1.5.1
 	github.com/lib/pq v1.10.9
 	go.mongodb.org/mongo-driver/v2 v2.2.2
+  github.com/joho/godotenv v1.5.1
 )
 
 require (
