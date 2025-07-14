@@ -3,8 +3,8 @@ package server
 import (
 	"net/http"
 
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/api/projects"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/api/events"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/api/projects"
 )
 
 func NewRouter(eventsRepo events.EventRepository, projectRepo projects.ProjectRepository) http.Handler {
@@ -12,8 +12,7 @@ func NewRouter(eventsRepo events.EventRepository, projectRepo projects.ProjectRe
 
 	eventHandler := events.NewEventHandler(eventsRepo)
 
-
-	mux.Handle("/projects", projects.NewProjectHandler(projectRepo))
+	mux.Handle("/projects", http.HandlerFunc(projects.NewProjectHandler(projectRepo).Handle))
 
 	mux.Handle("/events", http.HandlerFunc(eventHandler.Handle))
 	mux.Handle("/events/", http.HandlerFunc(eventHandler.Handle))
