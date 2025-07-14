@@ -1,0 +1,434 @@
+﻿openapi: 3.0.3
+info:
+  title: Event Tracking System API
+  description: Rest API for managing and tracking events in the system.
+  version: 1.0.0
+servers:
+  - url: 'https://headwayinc.api.com/v1'
+    description: Production server
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: Every request must include a valid API key in the header for authentication
+    AuthToken:
+      type: apiKey
+      in: header
+      name: X-Auth-Token
+      description: Authentication token for accessing protected resources
+
+  schemas:
+    ProblemJSON:
+      type: object
+      description: RFC 7807 Problem+JSON format for error responses
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+      required: [type, title, status]
+
+    CreateResponse:
+      type: object
+      description: Response for successful creation of an event or project
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the created event
+        recorded_at:
+          type: string
+          format: date-time
+          description: Timestamp when the event was recorded
+      required: [id, recorded_at]
+
+    EventInput:
+      type: object
+      description: Payload for creating a new Event
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: Unique identifier for the project
+        event_name:
+          type: string
+          description: Type of the event (e.g. 'click', 'view', 'purchase')
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the event occurrence
+        properties:
+          type: object
+          additionalProperties: true
+          description: Additional properties related to the event. For example, product ID, category, etc.
+      required: [project_id, event_type, timestamp]
+
+    StatsEntry:
+      type: object
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: Unique identifier for the project
+        event_name:
+          type: string
+          description: Type of the event (e.g. 'click', 'view', 'purchase')
+        period:
+          type: string
+          format: date-time
+          description: Period for which the stats are calculated
+        count:
+          type: integer
+          format: int32
+          description: Number of events recorded for the given type and period
+
+    StatsResponse:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int32
+          description: Total number of events recorded
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatsEntry'
+          description: List of stats entries for different event types and periods
+
+    ProjectInput:
+      type: object
+      description: Payload for creating a new Project
+      properties:
+        owner_id:
+          type: string
+          format: uuid
+          description: Unique identifier for the owner of the project
+        name:
+          type: string
+          description: Name of the project
+        description:
+          type: string
+          description: Description of the project. Optional field.
+      required: [owner_id, name]
+
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectInput'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+              description: Unique identifier for the project
+            created_at:
+              type: string
+              format: date-time
+              description: Timestamp when the project was created
+            updated_at:
+              type: string
+              format: date-time
+              description: Timestamp when the project was last updated
+          required: [id, created_at, updated_at]
+paths:
+  /events:
+    post:
+      tags:
+        - Events
+      summary: Ingest a new event
+      security:
+        - ApiKeyAuth: []
+      description: Create a new event in the system.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+      responses:
+        '202':
+          description: Event successfully added to processing queue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateResponse'
+        '400':
+          description: Invalid payload (RFC 7807 Problem+JSON)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '401':
+          description: Unauthorized (invalid API key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '429':
+          description: Too many requests (rate limit exceeded)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+  /events/{event_id}:
+    delete:
+      tags:
+        - Events
+      summary: Delete an event by ID
+      security:
+        - ApiKeyAuth: []
+      description: Delete an existing event from the system.
+      parameters:
+        - name: event_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Unique identifier for the event to delete
+      responses:
+        '204':
+          description: Event successfully deleted
+        '400':
+          description: Invalid event ID (RFC 7807 Problem+JSON)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '401':
+          description: Unauthorized (invalid API key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '404':
+          description: Event not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+  /stats:
+    get:
+      tags:
+        - Stats
+      summary: Get event statistics
+      security:
+        - AuthToken: []
+      description: Retrieve statistics for events in the system.
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Unique identifier for the project to filter stats
+        - name: start_time
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: Start time for the stats period (ISO 8601 format)
+        - name: end_time
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: End time for the stats period (ISO 8601 format)
+        - name: event_name
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter stats by specific event type (e.g. 'click', 'view', 'purchase')
+        - name: group_by
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [event_type, date]
+          description: Group stats by event type or period
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 100
+          description: Maximum number of stats entries to return (default is 100)
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 0
+          description: Offset for pagination (default is 0)
+      responses:
+        '200':
+          description: Successfully retrieved event statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatsResponse'
+        '400':
+          description: Invalid query parameters (RFC 7807 Problem+JSON)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '401':
+          description: Unauthorized (invalid API key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '404':
+          description: Project not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+  /projects:
+    get:
+      tags:
+        - Projects
+      summary: List all projects
+      security:
+        - ApiKeyAuth: []
+      description: Retrieve a list of all projects in the system.
+      parameters:
+        - name: owner_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Filter projects by owner ID
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 100
+          description: Maximum number of projects to return (default is 100)
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 0
+          description: Offset for pagination (default is 0)
+      responses:
+        '200':
+          description: Successfully retrieved list of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Project'
+        '400':
+          description: Invalid query parameters (RFC 7807 Problem+JSON)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '401':
+          description: Unauthorized (invalid API key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+    post:
+      tags:
+        - Projects
+      summary: Create a new project
+      security:
+        - ApiKeyAuth: []
+      description: Create a new project in the system.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '201':
+          description: Project successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          description: Invalid payload (RFC 7807 Problem+JSON)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '401':
+          description: Unauthorized (invalid API key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+  /projects/{project_id}:
+    put:
+      tags:
+        - Projects
+      summary: Update an existing project by ID
+      security:
+        - ApiKeyAuth: []
+      description: Update the details of an existing project
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Unique identifier for the project to update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '200':
+          description: Project successfully updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          description: Invalid payload (RFC 7807 Problem+JSON)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '401':
+          description: Unauthorized (invalid API key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '404':
+          description: Project not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
