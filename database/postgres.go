@@ -32,7 +32,7 @@ func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uu
 	}
 	defer rows.Close()
 
-	var project_list []*projects.Project
+	var projectList []*projects.Project
 	for rows.Next() {
 		var project projects.Project
 		var description sql.NullString
@@ -45,14 +45,14 @@ func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uu
 		} else {
 			project.Description = nil
 		}
-		project_list = append(project_list, &project)
+		projectList = append(projectList, &project)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
-	return project_list, nil
+	return projectList, nil
 }
 
 func (r *PostgresProjectRepository) Insert(ctx context.Context, p *projects.Project) error {
