@@ -276,11 +276,18 @@ func (h *ProjectHandler) handlePut(w http.ResponseWriter, r *http.Request) {
 
 	fullProject, err := h.Repo.GetByID(ctx, projectId)
 	if err != nil {
-		log.Printf("Error fetching updated project: %v", err)
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]string{
-			"message": "Failed to fetch updated project",
-		})
+		if errors.Is(err, sql.ErrNoRows) {
+			w.WriteHeader(http.StatusNotFound)
+			json.NewEncoder(w).Encode(map[string]string{
+				"message": "Project not found",
+			})
+		} else {
+			log.Printf("Error fetching updated project: %v", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{
+				"message": "Failed to fetch updated project",
+			})
+		}
 		return
 	}
 
