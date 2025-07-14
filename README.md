@@ -1,8 +1,61 @@
 # Event Tracking System by gopher-inc
 
-## Start the server
-To start the server, run the following command:
+## Start Go Server with MongoDB and PostgreSQL
+
+Use the following command to build and start all services defined in `docker-compose.yml`, including the Go server, MongoDB, and PostgreSQL:
 
 ```bash
-go run cmd/main.go
+sudo docker compose up --build
+```
+
+## Rebuild and Restart the Application
+
+Use the following command to stop and remove all containers, volumes, and orphans, rebuild the `app` service without cache, and start the application:
+
+**! This command is necessary when you make some changes to init.sql**
+
+```bash
+sudo docker compose down --volumes --remove-orphans \
+&& sudo docker compose build --no-cache app \
+&& sudo docker compose up
+```
+
+## curl http request templates
+
+```
+curl -X POST http://localhost:3000/projects \
+  -d '{
+    "owner_id": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+    "name": "Some Awesome Project",
+    "description": "This is a detailed description of my new project."
+  }'
+
+curl -X GET http://localhost:3000/projects \
+  -d '{
+    "owner_id": "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+  }'
+
+ curl -X PUT http://localhost:3000/projects/{project_id} \
+   -d '{
+    "owner_id": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+    "name": "Some Awesome Project",
+    "description": "This is a detailed description of my new project."
+  }'
+
+curl -X POST http://localhost:3000/events \
+  -d '{
+    "event_name": "click",
+    "timestamp": "2025-07-13T15:04:05Z",
+    "project_id": "project-123",
+    "properties": {
+      "user_id": "user-456",
+      "source": "landing_page",
+      "plan": "premium"
+    }
+  }'
+
+curl -X DELETE http://localhost:3000/events/{event_id}
+
+curl -X GET http://localhost:3000/events
+
 ```
