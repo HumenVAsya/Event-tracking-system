@@ -28,6 +28,12 @@ func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
 			h.handlePost(w, r)
 		case http.MethodGet:
 			h.handleGet(w, r)
+		default:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			json.NewEncoder(w).Encode(map[string]string{
+				"message": "Method not allowed",
+			})
+			return
 		}
 	} else if strings.HasPrefix(cleanedPath, "/events/") && r.Method == http.MethodDelete {
 		h.HandleDelete(w, r)
