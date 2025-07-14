@@ -5,12 +5,10 @@ import (
 	"log"
 	"net/http"	
 	"database/sql"
-	
+
 	_ "github.com/lib/pq"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/database"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/postgres"
 	"context"
-	"log"
-	"net/http"
 
 	"github.com/joho/godotenv"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/api/events"
@@ -19,14 +17,7 @@ import (
 )
 
 func main() {
-	connStr := os.Getenv("PG_CONN_STRING")
-    db, err := sql.Open("postgres", connStr)
-    if err != nil {
-        log.Fatal(err)
-    }
-    defer db.Close()
-
-    projectRepo := database.NewPostgresProjectRepository(db)
+	
 
 	err := godotenv.Load()
 	if err != nil {
@@ -45,6 +36,15 @@ func main() {
 			panic(err)
 		}
 	}()
+
+	connStr := os.Getenv("PG_CONN_STRING")
+    db, err := sql.Open("postgres", connStr)
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer db.Close()
+
+    projectRepo := database.NewPostgresProjectRepository(db)
 
 	server := server.NewServer(eventsRepo, projectRepo)
 
