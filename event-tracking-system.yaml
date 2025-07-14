@@ -372,7 +372,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Project'
+                $ref: '#/components/schemas/CreateResponse'
         '400':
           description: Invalid payload (RFC 7807 Problem+JSON)
           content:
@@ -386,6 +386,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemJSON'
   /projects/{project_id}:
+    get:
+      tags:
+        - Projects
+      summary: Get a project by ID
+      security:
+        - ApiKeyAuth: []
+      description: Retrieve details of a specific project by its unique identifier.
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Unique identifier for the project to retrieve
+      responses:
+        '200':
+          description: Successfully retrieved project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          description: Invalid project ID (RFC 7807 Problem+JSON)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '401':
+          description: Unauthorized (invalid API key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
+        '404':
+          description: Project not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemJSON'
     put:
       tags:
         - Projects
