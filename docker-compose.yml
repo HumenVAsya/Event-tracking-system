@@ -15,7 +15,7 @@ services:
     env_file:
       - ./.env
     environment:
-      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017
+      MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017
       PG_CONN_STRING: host=postgres port=5432 user=${PG_USER} password=${PG_PASSWORD} dbname=${PG_DB_NAME} sslmode=disable
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/health"]

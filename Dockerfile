@@ -3,6 +3,7 @@ FROM golang:1.24 AS builder
 WORKDIR /app
 
 COPY go.mod ./
+COPY go.sum ./
 RUN go mod download
 
 COPY . .
@@ -13,6 +14,7 @@ FROM alpine:latest
 WORKDIR /app
 
 COPY --from=builder /app/server-app .
+COPY .env .env
 
 EXPOSE 3000
 
