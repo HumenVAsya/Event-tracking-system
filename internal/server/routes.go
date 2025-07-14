@@ -11,9 +11,10 @@ func NewRouter(eventsRepo events.EventRepository, projectRepo projects.ProjectRe
 	mux := http.NewServeMux()
 
 	eventHandler := events.NewEventHandler(eventsRepo)
+	projectHandler := projects.NewProjectHandler(projectRepo)
 
-	mux.Handle("/projects", http.HandlerFunc(projects.NewProjectHandler(projectRepo).Handle))
-	mux.Handle("/projects/", http.HandlerFunc(projects.NewProjectHandler(projectRepo).Handle))
+	mux.Handle("/projects", http.HandlerFunc(projectHandler.Handle))
+	mux.Handle("/projects/", http.HandlerFunc(projectHandler.Handle))
 
 	mux.Handle("/events", http.HandlerFunc(eventHandler.Handle))
 	mux.Handle("/events/", http.HandlerFunc(eventHandler.Handle))
