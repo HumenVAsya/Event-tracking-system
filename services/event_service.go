@@ -23,7 +23,7 @@ var (
 
 type EventService interface {
 	CreateEvent(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error)
-	GetAllEvents(ctx context.Context) ([]models.EventResponse, error)
+	GetAllEvents(ctx context.Context) ([]models.Event, error)
 	DeleteEvent(ctx context.Context, id string) error
 }
 
@@ -77,14 +77,14 @@ func (s *eventService) CreateEvent(ctx context.Context, req *models.CreateEventR
 	}, nil
 }
 
-func (s *eventService) GetAllEvents(ctx context.Context) ([]models.EventResponse, error) {
+func (s *eventService) GetAllEvents(ctx context.Context) ([]models.Event, error) {
 	events, err := s.eventRepo.GetAll(ctx)
 	if err != nil {
 		log.Printf("Error fetching events: %v", err)
 		return nil, err
 	}
 
-	responses := make([]models.EventResponse, len(events))
+	responses := make([]models.Event, len(events))
 	for i, evt := range events {
 		responses[i] = evt.ToResponse()
 	}

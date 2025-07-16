@@ -18,7 +18,7 @@ import (
 
 type mockService struct {
 	CreateEventFn  func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error)
-	GetAllEventsFn func(ctx context.Context) ([]models.EventResponse, error)
+	GetAllEventsFn func(ctx context.Context) ([]models.Event, error)
 	DeleteEventFn  func(ctx context.Context, id string) error
 }
 
@@ -26,7 +26,7 @@ func (m *mockService) CreateEvent(ctx context.Context, req *models.CreateEventRe
 	return m.CreateEventFn(ctx, req)
 }
 
-func (m *mockService) GetAllEvents(ctx context.Context) ([]models.EventResponse, error) {
+func (m *mockService) GetAllEvents(ctx context.Context) ([]models.Event, error) {
 	return m.GetAllEventsFn(ctx)
 }
 
@@ -39,8 +39,8 @@ func newTestHandler(overrides ...func(*mockService)) *EventHandler {
 		CreateEventFn: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
 			return &models.EventCreateResponse{ID: bson.NewObjectID(), RecordedAt: time.Now()}, nil
 		},
-		GetAllEventsFn: func(ctx context.Context) ([]models.EventResponse, error) {
-			return []models.EventResponse{}, nil
+		GetAllEventsFn: func(ctx context.Context) ([]models.Event, error) {
+			return []models.Event{}, nil
 		},
 		DeleteEventFn: func(ctx context.Context, id string) error {
 			return nil
@@ -96,14 +96,14 @@ func TestHandleGet_Success(t *testing.T) {
 	}
 
 	handler := newTestHandler(func(svc *mockService) {
-		svc.GetAllEventsFn = func(ctx context.Context) ([]models.EventResponse, error) {
-			resp := models.EventResponse{
+		svc.GetAllEventsFn = func(ctx context.Context) ([]models.Event, error) {
+			resp := models.Event{
 				Name:      event.Name,
 				Timestamp: event.Timestamp,
 				ProjectId: event.ProjectId,
 				Properties: event.Properties,
 			}
-			return []models.EventResponse{resp}, nil
+			return []models.Event{resp}, nil
 		}
 	})
 
