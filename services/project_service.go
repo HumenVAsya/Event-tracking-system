@@ -1,4 +1,3 @@
-// services/project_service.go
 package services
 
 import (
