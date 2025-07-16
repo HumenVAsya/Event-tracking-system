@@ -7,15 +7,16 @@ import (
 	"net/http"
 	"os"
 
-	_ "github.com/lib/pq"
 	"github.com/joho/godotenv"
+	_ "github.com/lib/pq"
 
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/api/events"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/config"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/mongo"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/postgres"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/config"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/mongodb"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/server"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 )
 
 func main() {
@@ -24,14 +25,14 @@ func main() {
 	}
 
 	cfg := config.MustLoad()
-
 	appLogger := logger.NewLogger(cfg.Env)
 
+	//  MongoDB setup
 	ctx := context.Background()
-	mongoClient := mongo.GetClient(ctx)
+	mongoClient := mongodb.GetClient(ctx)
 	mdb := mongoClient.Database("event_tracking_system")
-	eventsRepo := events.NewEventRepository(mdb)
 
+	// Postgres setup
 	connStr := os.Getenv("PG_CONN_STRING")
 	db, err := sql.Open("postgres", connStr)
 	if err != nil {
@@ -39,9 +40,15 @@ func main() {
 	}
 	defer db.Close()
 
-	projectRepo := database.NewPostgresProjectRepository(db)
+	// Repository layer
+	eventRepo := mongo.NewMongoEventRepository(mdb)
+	projectRepo := postgres.NewPostgresProjectRepository(db)
 
-	srv := server.NewServer(appLogger, eventsRepo, projectRepo)
+	// Service layer
+	eventService := services.NewEventService(eventRepo)
+	projectService := services.NewProjectService(projectRepo)
+
+	srv := server.NewServer(appLogger, eventService, projectService)
 
 	appLogger.Info("Server is running on http://localhost:3000")
 	if err := http.ListenAndServe(":3000", srv.Handler); err != nil {

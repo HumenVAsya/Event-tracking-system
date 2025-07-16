@@ -1,4 +1,4 @@
-package events
+package models
 
 import (
 	"time"
@@ -27,6 +27,11 @@ type EventResponse struct {
 	Timestamp time.Time `json:"timestamp"`
 	ProjectId string    `json:"project_id,omitempty"`
 	Properties map[string]interface{} `json:"properties,omitempty"`
+}
+
+type EventCreateResponse struct {
+	ID         bson.ObjectID `json:"id"`
+	RecordedAt time.Time     `json:"recorded_at"`
 }
 
 func (e *Event) ToResponse() EventResponse {

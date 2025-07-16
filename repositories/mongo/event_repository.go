@@ -1,29 +1,26 @@
-package events
+package mongo
 
 import (
 	"context"
 
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-type EventRepository interface {
-	Insert(ctx context.Context, event *Event) error
-	GetAll(ctx context.Context) ([]*Event, error)
-	Delete(ctx context.Context, id string) error
-}
 
-type eventRepo struct {
+type mongoEventRepo struct {
 	collection *mongo.Collection
 }
 
-func NewEventRepository(MDB *mongo.Database) EventRepository {
-	return &eventRepo{
+func NewMongoEventRepository(MDB *mongo.Database) repositories.EventRepository {
+	return &mongoEventRepo{
 		collection: MDB.Collection("events"),
 	}
 }
 
-func (r *eventRepo) Insert(ctx context.Context, event *Event) error {
+func (r *mongoEventRepo) Insert(ctx context.Context, event *models.Event) error {
 	if event.ID.IsZero() {
 		event.ID = bson.NewObjectID()
 	}
@@ -32,16 +29,16 @@ func (r *eventRepo) Insert(ctx context.Context, event *Event) error {
 	return err
 }
 
-func (r *eventRepo) GetAll(ctx context.Context) ([]*Event, error) {
+func (r *mongoEventRepo) GetAll(ctx context.Context) ([]*models.Event, error) {
 	cursor, err := r.collection.Find(ctx, bson.M{})
 	if err != nil {
 		return nil, err
 	}
 	defer cursor.Close(ctx)
 
-	var events []*Event
+	var events []*models.Event
 	for cursor.Next(ctx) {
-		var evt Event
+		var evt models.Event
 		if err := cursor.Decode(&evt); err != nil {
 			return nil, err
 		}
@@ -51,7 +48,7 @@ func (r *eventRepo) GetAll(ctx context.Context) ([]*Event, error) {
 	return events, nil
 }
 
-func (r *eventRepo) Delete(ctx context.Context, id string) error {
+func (r *mongoEventRepo) Delete(ctx context.Context, id string) error {
 	objectID, err := bson.ObjectIDFromHex(id)
 	if err != nil {
 		return err

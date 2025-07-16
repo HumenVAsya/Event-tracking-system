@@ -1,4 +1,4 @@
-package events
+package handlers
 
 import (
 	"bytes"
@@ -11,57 +11,59 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-type mockRepo struct {
-	InsertFn func(ctx context.Context, e *Event) error
-	GetAllFn func(ctx context.Context) ([]*Event, error)
-	DeleteFn func(ctx context.Context, id string) error
+type mockService struct {
+	CreateEventFn  func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error)
+	GetAllEventsFn func(ctx context.Context) ([]models.EventResponse, error)
+	DeleteEventFn  func(ctx context.Context, id string) error
 }
 
-func (m *mockRepo) Insert(ctx context.Context, e *Event) error {
-	return m.InsertFn(ctx, e)
+func (m *mockService) CreateEvent(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
+	return m.CreateEventFn(ctx, req)
 }
 
-func (m *mockRepo) GetAll(ctx context.Context) ([]*Event, error) {
-	return m.GetAllFn(ctx)
+func (m *mockService) GetAllEvents(ctx context.Context) ([]models.EventResponse, error) {
+	return m.GetAllEventsFn(ctx)
 }
 
-func (m *mockRepo) Delete(ctx context.Context, id string) error {
-	return m.DeleteFn(ctx, id)
+func (m *mockService) DeleteEvent(ctx context.Context, id string) error {
+	return m.DeleteEventFn(ctx, id)
 }
 
-func newTestHandler(overrides ...func(*mockRepo)) *EventHandler {
-	repo := &mockRepo{
-		InsertFn: func(ctx context.Context, e *Event) error {
-			return nil
+func newTestHandler(overrides ...func(*mockService)) *EventHandler {
+	svc := &mockService{
+		CreateEventFn: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
+			return &models.EventCreateResponse{ID: bson.NewObjectID(), RecordedAt: time.Now()}, nil
 		},
-		GetAllFn: func(ctx context.Context) ([]*Event, error) {
-			return []*Event{}, nil
+		GetAllEventsFn: func(ctx context.Context) ([]models.EventResponse, error) {
+			return []models.EventResponse{}, nil
 		},
-		DeleteFn: func(ctx context.Context, id string) error {
+		DeleteEventFn: func(ctx context.Context, id string) error {
 			return nil
 		},
 	}
 	for _, override := range overrides {
-		override(repo)
+		override(svc)
 	}
-	return NewEventHandler(repo)
+	return NewEventHandler(svc)
 }
 
 func TestHandlePost_Success(t *testing.T) {
-	repo := &mockRepo{
-		InsertFn: func(ctx context.Context, e *Event) error {
-			return nil
+	svc := &mockService{
+		CreateEventFn: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
+			return &models.EventCreateResponse{ID: bson.NewObjectID(), RecordedAt: time.Now()}, nil
 		},
 	}
 
-	handler := NewEventHandler(repo)
+	handler := NewEventHandler(svc)
 
 	w := httptest.NewRecorder()
 
-	body := CreateEventRequest{
+	body := models.CreateEventRequest{
 		Name:       "Test Event",
 		ProjectId:  "123",
 		Timestamp:  time.Now(),
@@ -87,15 +89,21 @@ func TestHandlePost_InvalidJSON(t *testing.T) {
 }
 
 func TestHandleGet_Success(t *testing.T) {
-	event := &Event{
+	event := &models.Event{
 		Name:      "Event1",
 		Timestamp: time.Now(),
 		ProjectId: "abc",
 	}
 
-	handler := newTestHandler(func(repo *mockRepo) {
-		repo.GetAllFn = func(ctx context.Context) ([]*Event, error) {
-			return []*Event{event}, nil
+	handler := newTestHandler(func(svc *mockService) {
+		svc.GetAllEventsFn = func(ctx context.Context) ([]models.EventResponse, error) {
+			resp := models.EventResponse{
+				Name:      event.Name,
+				Timestamp: event.Timestamp,
+				ProjectId: event.ProjectId,
+				Properties: event.Properties,
+			}
+			return []models.EventResponse{resp}, nil
 		}
 	})
 
@@ -108,8 +116,8 @@ func TestHandleGet_Success(t *testing.T) {
 }
 
 func TestHandleDelete_Success(t *testing.T) {
-	handler := newTestHandler(func(repo *mockRepo) {
-		repo.DeleteFn = func(ctx context.Context, id string) error {
+	handler := newTestHandler(func(svc *mockService) {
+		svc.DeleteEventFn = func(ctx context.Context, id string) error {
 			if id == "123" {
 				return nil
 			}
@@ -126,8 +134,8 @@ func TestHandleDelete_Success(t *testing.T) {
 }
 
 func TestHandleDelete_NotFound(t *testing.T) {
-	handler := newTestHandler(func(repo *mockRepo) {
-		repo.DeleteFn = func(ctx context.Context, id string) error {
+	handler := newTestHandler(func(svc *mockService) {
+		svc.DeleteEventFn = func(ctx context.Context, id string) error {
 			return mongo.ErrNoDocuments
 		}
 	})
@@ -145,7 +153,7 @@ func TestHandlePost_BodyTooLarge(t *testing.T) {
 
 	largeValue := strings.Repeat("a", 1024*1024+1) // 1MB + 1 byte
 
-	body := CreateEventRequest{
+	body := models.CreateEventRequest{
 		Name:       "Large Body Event",
 		Timestamp:  time.Now(),
 		ProjectId:  "123",
@@ -163,7 +171,7 @@ func TestHandlePost_BodyTooLarge(t *testing.T) {
 func TestHandlePost_EmptyEventName(t *testing.T) {
 	handler := newTestHandler()
 
-	body := CreateEventRequest{
+	body := models.CreateEventRequest{
 		Name:       "",
 		Timestamp:  time.Now(),
 		ProjectId:  "proj1",
@@ -181,7 +189,7 @@ func TestHandlePost_EmptyEventName(t *testing.T) {
 func TestHandlePost_TimestampTooFuture(t *testing.T) {
 	handler := newTestHandler()
 
-	body := CreateEventRequest{
+	body := models.CreateEventRequest{
 		Name:       "Future Event",
 		Timestamp:  time.Now().Add(10 * time.Minute), // > 5 minutes
 		ProjectId:  "proj1",
@@ -199,7 +207,7 @@ func TestHandlePost_TimestampTooFuture(t *testing.T) {
 func TestHandlePost_TimestampTooPast(t *testing.T) {
 	handler := newTestHandler()
 
-	body := CreateEventRequest{
+	body := models.CreateEventRequest{
 		Name:       "Old Event",
 		Timestamp:  time.Now().AddDate(-11, 0, 0), // > 10 years ago
 		ProjectId:  "proj1",
@@ -222,7 +230,7 @@ func TestHandlePost_TooManyProperties(t *testing.T) {
 		properties[fmt.Sprintf("key%d", i)] = i
 	}
 
-	body := CreateEventRequest{
+	body := models.CreateEventRequest{
 		Name:       "Too Many Props",
 		Timestamp:  time.Now(),
 		ProjectId:  "proj1",
@@ -253,7 +261,7 @@ func assertStatus(t *testing.T, w *httptest.ResponseRecorder, expected int) {
 	}
 }
 
-func createEventRequest(body CreateEventRequest) *http.Request {
+func createEventRequest(body models.CreateEventRequest) *http.Request {
 	data, _ := json.Marshal(body)
 	req := httptest.NewRequest(http.MethodPost, "/events", bytes.NewReader(data))
 	return req

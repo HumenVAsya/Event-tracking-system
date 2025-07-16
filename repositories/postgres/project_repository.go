@@ -1,11 +1,11 @@
-package database
+package postgres
 
 import (
 	"context"
 	"database/sql"
 
 	"github.com/google/uuid"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/api/projects"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/utils"
 )
 
@@ -17,7 +17,7 @@ func NewPostgresProjectRepository(db *sql.DB) *PostgresProjectRepository {
 	return &PostgresProjectRepository{db: db}
 }
 
-func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uuid.UUID, p *utils.Pagination) ([]*projects.Project, error) {
+func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uuid.UUID, p *utils.Pagination) ([]*models.Project, error) {
 	query := `
 		SELECT id, owner_id, name, description, created_at, updated_at
 		FROM projects
@@ -32,9 +32,9 @@ func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uu
 	}
 	defer rows.Close()
 
-	var projectList []*projects.Project
+	var projectList []*models.Project
 	for rows.Next() {
-		var project projects.Project
+		var project models.Project
 		var description sql.NullString
 		err := rows.Scan(&project.ID, &project.OwnerID, &project.Name, &description, &project.CreatedAt, &project.UpdatedAt)
 		if err != nil {
@@ -55,7 +55,7 @@ func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uu
 	return projectList, nil
 }
 
-func (r *PostgresProjectRepository) Insert(ctx context.Context, p *projects.Project) error {
+func (r *PostgresProjectRepository) Insert(ctx context.Context, p *models.Project) error {
 	query := `
 		INSERT INTO projects (id, owner_id, name, description, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6)
@@ -65,7 +65,7 @@ func (r *PostgresProjectRepository) Insert(ctx context.Context, p *projects.Proj
 	return err
 }
 
-func (r *PostgresProjectRepository) Update(ctx context.Context, projectId uuid.UUID, p *projects.Project) error {
+func (r *PostgresProjectRepository) Update(ctx context.Context, projectId uuid.UUID, p *models.Project) error {
 	query := `
 		UPDATE projects
 		SET name = $1, description = $2, updated_at = $3
@@ -76,7 +76,7 @@ func (r *PostgresProjectRepository) Update(ctx context.Context, projectId uuid.U
 	return err
 }
 
-func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *utils.Pagination) ([]*projects.Project, error) {
+func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *utils.Pagination) ([]*models.Project, error) {
 	query := `
 		SELECT id, owner_id, name, description, created_at, updated_at
 		FROM projects
@@ -90,9 +90,9 @@ func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *utils.Paginat
 	}
 	defer rows.Close()
 
-	var projectList []*projects.Project
+	var projectList []*models.Project
 	for rows.Next() {
-		var project projects.Project
+		var project models.Project
 		var description sql.NullString
 		if err := rows.Scan(
 			&project.ID,
@@ -120,7 +120,7 @@ func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *utils.Paginat
 	return projectList, nil
 }
 
-func (r *PostgresProjectRepository) GetByID(ctx context.Context, projectId uuid.UUID) (*projects.Project, error) {
+func (r *PostgresProjectRepository) GetByID(ctx context.Context, projectId uuid.UUID) (*models.Project, error) {
 	query := `
 		SELECT id, owner_id, name, description, created_at, updated_at
 		FROM projects
@@ -129,7 +129,7 @@ func (r *PostgresProjectRepository) GetByID(ctx context.Context, projectId uuid.
 
 	row := r.db.QueryRowContext(ctx, query, projectId)
 
-	var p projects.Project
+	var p models.Project
 	var description sql.NullString
 
 	if err := row.Scan(
