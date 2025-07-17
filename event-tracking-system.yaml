@@ -20,7 +20,7 @@ components:
       description: Authentication token for accessing protected resources
 
   schemas:
-    ProblemJSON:
+    ErrorResponse:
       type: object
       description: RFC 7807 Problem+JSON format for error responses
       properties:
@@ -38,7 +38,7 @@ components:
           type: string
       required: [type, title, status]
 
-    CreateResponse:
+    EventAndProjectCreateResponse:
       type: object
       description: Response for successful creation of an event or project
       properties:
@@ -160,25 +160,25 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CreateResponse'
+                $ref: '#/components/schemas/EventAndProjectCreateResponse'
         '400':
           description: Invalid payload (RFC 7807 Problem+JSON)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Unauthorized (invalid API key)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '429':
           description: Too many requests (rate limit exceeded)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
   /events/{event_id}:
     delete:
       tags:
@@ -203,19 +203,19 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Unauthorized (invalid API key)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Event not found
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
   /stats:
     get:
       tags:
@@ -287,19 +287,19 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Unauthorized (invalid API key)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Project not found
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
   /projects:
     get:
       tags:
@@ -346,13 +346,13 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Unauthorized (invalid API key)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       tags:
         - Projects
@@ -372,19 +372,19 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CreateResponse'
+                $ref: '#/components/schemas/EventAndProjectCreateResponse'
         '400':
           description: Invalid payload (RFC 7807 Problem+JSON)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Unauthorized (invalid API key)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
   /projects/{project_id}:
     get:
       tags:
@@ -413,19 +413,19 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Unauthorized (invalid API key)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Project not found
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
     put:
       tags:
         - Projects
@@ -459,16 +459,16 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Unauthorized (invalid API key)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Project not found
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemJSON'
+                $ref: '#/components/schemas/ErrorResponse'
