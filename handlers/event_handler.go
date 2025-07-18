@@ -1,22 +1,22 @@
-package events
+package handlers
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 	"strings"
-	"time"
 
-	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 )
 
 type EventHandler struct {
-	Repo EventRepository
+	eventService services.EventService
 }
 
-func NewEventHandler(repo EventRepository) *EventHandler {
-	return &EventHandler{Repo: repo}
+func NewEventHandler(eventService services.EventService) *EventHandler {
+	return &EventHandler{
+		eventService: eventService,
+	}
 }
 
 func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
@@ -25,9 +25,9 @@ func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	if cleanedPath == "/events" {
 		switch r.Method {
 		case http.MethodPost:
-			h.handlePost(w, r)
+			h.CreateEvent(w, r)
 		case http.MethodGet:
-			h.handleGet(w, r)
+			h.GetAllEvents(w, r)
 		default:
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			json.NewEncoder(w).Encode(map[string]string{
@@ -36,7 +36,7 @@ func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else if strings.HasPrefix(cleanedPath, "/events/") && r.Method == http.MethodDelete {
-		h.HandleDelete(w, r)
+		h.DeleteEvent(w, r)
 	} else {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		json.NewEncoder(w).Encode(map[string]string{
@@ -45,12 +45,12 @@ func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *EventHandler) handlePost(w http.ResponseWriter, r *http.Request) {
+func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	// 1 MB limit for request body
 	const maxPayloadSize = 1 << 20
 	r.Body = http.MaxBytesReader(w, r.Body, maxPayloadSize)
 
-	var req CreateEventRequest
+	var req models.CreateEventRequest
 
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
@@ -62,71 +62,47 @@ func (h *EventHandler) handlePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if strings.TrimSpace(req.Name) == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{
-			"message": "event_name is required",
-		})
-		return
-	}
-
-	if req.Timestamp.IsZero() {
-		req.Timestamp = time.Now()
-	} else {
-		now := time.Now()
-		if req.Timestamp.After(now.Add(5 * time.Minute)) {
+	ctx := r.Context()
+	response, err := h.eventService.CreateEvent(ctx, &req)
+	if err != nil {
+		switch err {
+		case services.ErrEventNameRequired:
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]string{
+				"message": "event_name is required",
+			})
+		case services.ErrTimestampInFuture:
 			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(map[string]string{
 				"message": "timestamp cannot be in the future",
 			})
-			return
-		}
-		if req.Timestamp.Before(now.AddDate(-10, 0, 0)) {
+		case services.ErrTimestampTooOld:
 			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(map[string]string{
 				"message": "timestamp is too far in the past",
 			})
-			return
+		case services.ErrTooManyProperties:
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]string{
+				"message": "properties must contain no more than 100 fields",
+			})
+		default:
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{
+				"message": "Failed to insert event",
+			})
 		}
-	}
-
-	if len(req.Properties) > 100 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{
-			"message": "properties must contain no more than 100 fields",
-		})
-		return
-	}
-
-	evt := Event{
-		ID:         bson.NewObjectID(),
-		Name:       req.Name,
-		Timestamp:  req.Timestamp,
-		ProjectId:  req.ProjectId,
-		Properties: req.Properties,
-	}
-
-	ctx := r.Context()
-	if err := h.Repo.Insert(ctx, &evt); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]string{
-			"message": "Failed to insert event",
-		})
 		return
 	}
 
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"id":          evt.ID,
-		"recorded_at": time.Now(),
-	})
+	json.NewEncoder(w).Encode(response)
 }
 
-func (h *EventHandler) handleGet(w http.ResponseWriter, r *http.Request) {
+func (h *EventHandler) GetAllEvents(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	events, err := h.Repo.GetAll(ctx)
+	events, err := h.eventService.GetAllEvents(ctx)
 	if err != nil {
-		log.Printf("Error fetching events: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]string{
 			"message": "Failed to fetch events",
@@ -134,16 +110,11 @@ func (h *EventHandler) handleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	responses := make([]EventResponse, len(events))
-	for i, evt := range events {
-		responses[i] = evt.ToResponse()
-	}
-
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(responses)
+	json.NewEncoder(w).Encode(events)
 }
 
-func (h *EventHandler) HandleDelete(w http.ResponseWriter, r *http.Request) {
+func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/events/")
 	id := strings.Split(path, "/")[0]
 
@@ -156,18 +127,20 @@ func (h *EventHandler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := r.Context()
-	if err := h.Repo.Delete(ctx, id); err != nil {
-		if err == mongo.ErrNoDocuments {
+	err := h.eventService.DeleteEvent(ctx, id)
+	if err != nil {
+		switch err {
+		case services.ErrEventNotFound:
 			w.WriteHeader(http.StatusNotFound)
 			json.NewEncoder(w).Encode(map[string]string{
 				"message": "Event not found",
 			})
-			return
+		default:
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{
+				"message": "Failed to delete event",
+			})
 		}
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]string{
-			"message": "Failed to delete event",
-		})
 		return
 	}
 

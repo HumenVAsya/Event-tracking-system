@@ -1,0 +1,197 @@
+package handlers
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
+)
+
+type mockProjectService struct {
+	createProjectFunc  func(ctx context.Context, body io.Reader) (map[string]interface{}, error)
+	getProjectsFunc    func(ctx context.Context, ownerId string, limit, offset int) ([]*models.Project, error)
+	getProjectByIdFunc func(ctx context.Context, id string) (*models.Project, error)
+	updateProjectFunc  func(ctx context.Context, id string, body io.Reader) (*models.Project, error)
+}
+
+func (m *mockProjectService) CreateProject(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
+	return m.createProjectFunc(ctx, body)
+}
+func (m *mockProjectService) GetProjects(ctx context.Context, ownerId string, limit, offset int) ([]*models.Project, error) {
+	return m.getProjectsFunc(ctx, ownerId, limit, offset)
+}
+func (m *mockProjectService) GetProjectById(ctx context.Context, id string) (*models.Project, error) {
+	return m.getProjectByIdFunc(ctx, id)
+}
+func (m *mockProjectService) UpdateProject(ctx context.Context, id string, body io.Reader) (*models.Project, error) {
+	return m.updateProjectFunc(ctx, id, body)
+}
+
+func TestProjectHandler_Handle(t *testing.T) {
+	projectID := uuid.New()
+	ownerID := uuid.New()
+
+	tests := []struct {
+		name           string
+		method         string
+		path           string
+		body           string
+		mockService    *mockProjectService
+		expectedStatus int
+		expectedBody   string
+	}{
+		{
+			name:   "POST /projects - success",
+			method: http.MethodPost,
+			path:   "/projects",
+			body:   `{"name":"Test Project", "owner_id":"` + ownerID.String() + `"}`,
+			mockService: &mockProjectService{
+				createProjectFunc: func(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
+					return map[string]interface{}{
+						"id":          projectID.String(),
+						"recorded_at": time.Now(),
+					}, nil
+				},
+			},
+			expectedStatus: http.StatusCreated,
+		},
+		{
+			name:   "GET /projects - empty list",
+			method: http.MethodGet,
+			path:   "/projects?owner_id=" + ownerID.String(),
+			mockService: &mockProjectService{
+				getProjectsFunc: func(ctx context.Context, ownerId string, limit, offset int) ([]*models.Project, error) {
+					return []*models.Project{}, nil
+				},
+			},
+			expectedStatus: http.StatusOK,
+			expectedBody:   `[]`,
+		},
+		{
+			name:   "GET /projects/{id} - success",
+			method: http.MethodGet,
+			path:   "/projects/" + projectID.String(),
+			mockService: &mockProjectService{
+				getProjectByIdFunc: func(ctx context.Context, id string) (*models.Project, error) {
+					return &models.Project{ID: projectID, Name: "Test"}, nil
+				},
+			},
+			expectedStatus: http.StatusOK,
+		},
+		{
+			name:   "PUT /projects/{id} - success",
+			method: http.MethodPut,
+			path:   "/projects/" + projectID.String(),
+			body:   `{"name":"Updated","owner_id":"` + ownerID.String() + `"}`,
+			mockService: &mockProjectService{
+				updateProjectFunc: func(ctx context.Context, id string, body io.Reader) (*models.Project, error) {
+					return &models.Project{ID: projectID, Name: "Updated"}, nil
+				},
+			},
+			expectedStatus: http.StatusOK,
+		},
+		{
+			name:   "POST /projects - missing name",
+			method: http.MethodPost,
+			path:   "/projects",
+			body:   `{"name":"", "owner_id":"` + ownerID.String() + `"}`,
+			mockService: &mockProjectService{
+				createProjectFunc: func(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
+					return nil, errors.New("name of the project is required")
+				},
+			},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"message":"name of the project is required"}`,
+		},
+		{
+			name:   "POST /projects - invalid UUID",
+			method: http.MethodPost,
+			path:   "/projects",
+			body:   `{"name":"Test", "owner_id":"invalid-uuid"}`,
+			mockService: &mockProjectService{
+				createProjectFunc: func(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
+					return nil, errors.New("Invalid owner_id")
+				},
+			},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"message":"Invalid owner_id"}`,
+		},
+		{
+			name:   "POST /projects - unknown fields",
+			method: http.MethodPost,
+			path:   "/projects",
+			body:   `{"name":"test","owner_id":"` + ownerID.String() + `","extra":"value"}`,
+			mockService: &mockProjectService{
+				createProjectFunc: func(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
+					return nil, errors.New("Invalid JSON or payload too large")
+				},
+			},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"message":"Invalid JSON or payload too large"}`,
+		},
+		{
+			name:   "PUT /projects - invalid ID",
+			method: http.MethodPut,
+			path:   "/projects/invalid-uuid",
+			body:   `{"name":"Test", "owner_id":"` + ownerID.String() + `"}`,
+			mockService: &mockProjectService{
+				updateProjectFunc: func(ctx context.Context, id string, body io.Reader) (*models.Project, error) {
+					return nil, errors.New("Invalid project_id")
+				},
+			},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"message":"Invalid project_id"}`,
+		},
+		{
+			name:           "DELETE /projects - not allowed",
+			method:         http.MethodDelete,
+			path:           "/projects",
+			mockService:    &mockProjectService{},
+			expectedStatus: http.StatusMethodNotAllowed,
+			expectedBody:   `{"message":"Method not allowed"}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			handler := NewProjectHandler(tt.mockService)
+
+			var req *http.Request
+			if tt.body != "" {
+				req = httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
+				req.Header.Set("Content-Type", "application/json")
+			} else {
+				req = httptest.NewRequest(tt.method, tt.path, nil)
+			}
+
+			rr := httptest.NewRecorder()
+			handler.Handle(rr, req)
+
+			if rr.Code != tt.expectedStatus {
+				t.Errorf("Expected status %d, got %d", tt.expectedStatus, rr.Code)
+			}
+
+			if tt.expectedBody != "" {
+				var expectedJSON, actualJSON any
+				if err := json.Unmarshal([]byte(tt.expectedBody), &expectedJSON); err != nil {
+					t.Fatalf("Failed to unmarshal expected body: %v", err)
+				}
+				if err := json.Unmarshal(rr.Body.Bytes(), &actualJSON); err != nil {
+					t.Fatalf("Failed to unmarshal actual body: %v", err)
+				}
+				if !jsonEqual(expectedJSON, actualJSON) {
+					t.Errorf("Expected body %s, got %s", tt.expectedBody, rr.Body.String())
+				}
+			}
+		})
+	}
+}
+
