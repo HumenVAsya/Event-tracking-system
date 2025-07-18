@@ -19,6 +19,8 @@ type Config struct {
 	StoragePath string
 	HTTPServer  HTTPServer
 	Logger      Logger
+	Postgres    Postgres
+	MongoDB     MongoDB
 }
 
 type HTTPServer struct {
@@ -29,6 +31,14 @@ type HTTPServer struct {
 
 type Logger struct {
 	Level string
+}
+
+type Postgres struct {
+	ConnString string
+}
+
+type MongoDB struct {
+	URI string
 }
 
 func MustLoad() *Config {
@@ -46,6 +56,12 @@ func MustLoad() *Config {
 		},
 		Logger: Logger{
 			Level: getEnv("LOG_LEVEL", "info"),
+		},
+		Postgres: Postgres{
+			ConnString: getEnv("PG_CONN_STRING", ""),
+		},
+		MongoDB: MongoDB{
+			URI: getEnv("MONGODB_URI", ""),
 		},
 	}
 

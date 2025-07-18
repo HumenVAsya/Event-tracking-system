@@ -3,7 +3,6 @@ package mongodb
 import (
 	"context"
 	"log"
-	"os"
 	"sync"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -17,9 +16,8 @@ var (
 )
 
 // Singleton MongoDB client.
-func GetClient(ctx context.Context) *mongo.Client {
+func GetClient(ctx context.Context, uri string) *mongo.Client {
 	clientOnce.Do(func() {
-		uri := os.Getenv("MONGODB_URI")
 		if uri == "" {
 			log.Fatal("MONGODB_URI not set")
 		}

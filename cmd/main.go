@@ -3,11 +3,8 @@ package main
 import (
 	"context"
 	"database/sql"
-	"log"
 	"net/http"
-	"os"
 
-	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/config"
@@ -20,21 +17,16 @@ import (
 )
 
 func main() {
-	if err := godotenv.Load(); err != nil {
-		log.Fatal("Error loading .env file")
-	}
-
 	cfg := config.MustLoad()
 	appLogger := logger.NewLogger(cfg.Env)
 
 	//  MongoDB setup
 	ctx := context.Background()
-	mongoClient := mongodb.GetClient(ctx)
+	mongoClient := mongodb.GetClient(ctx, cfg.MongoDB.URI)
 	mdb := mongoClient.Database("event_tracking_system")
 
 	// Postgres setup
-	connStr := os.Getenv("PG_CONN_STRING")
-	db, err := sql.Open("postgres", connStr)
+	db, err := sql.Open("postgres", cfg.Postgres.ConnString)
 	if err != nil {
 		appLogger.Error("Failed to connect to PostgreSQL", "error", err)
 	}
