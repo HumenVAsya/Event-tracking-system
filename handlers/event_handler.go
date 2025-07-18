@@ -40,7 +40,7 @@ func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
-	const maxPayloadSize = 1 << 20 // 1 MB
+	const maxPayloadSize = 1 << 20
 	r.Body = http.MaxBytesReader(w, r.Body, maxPayloadSize)
 
 	var req models.CreateEventRequest

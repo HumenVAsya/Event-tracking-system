@@ -29,7 +29,7 @@ func (h *ProjectHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		case http.MethodGet:
 			h.GetProjects(w, r)
 		default:
-			h.methodNotAllowed(w)
+			h.methodNotAllowed(w, r)
 		}
 	} else if strings.HasPrefix(cleanedPath, "/projects/") {
 		switch r.Method {
@@ -38,16 +38,15 @@ func (h *ProjectHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		case http.MethodPut:
 			h.UpdateProject(w, r)
 		default:
-			h.methodNotAllowed(w)
+			h.methodNotAllowed(w, r)
 		}
 	} else {
-		h.methodNotAllowed(w)
+		h.methodNotAllowed(w, r)
 	}
 }
 
-func (h *ProjectHandler) methodNotAllowed(w http.ResponseWriter) {
-	w.WriteHeader(http.StatusMethodNotAllowed)
-	json.NewEncoder(w).Encode(map[string]string{"message": "Method not allowed"})
+func (h *ProjectHandler) methodNotAllowed(w http.ResponseWriter, r *http.Request) {
+	utils.WriteError(w, r, http.StatusMethodNotAllowed, "Method not allowed", "The HTTP method used is not supported for this endpoint")
 }
 
 func (h *ProjectHandler) CreateProject(w http.ResponseWriter, r *http.Request) {
