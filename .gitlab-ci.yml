@@ -1,7 +1,7 @@
 stages:
+  - lint
   - test
 
-# Cache Go modules and build cache for faster pipelines
 default:
   cache:
     key: "$CI_COMMIT_REF_SLUG"
@@ -9,11 +9,29 @@ default:
       - .cache/go
       - .cache/go-build
 
+variables:
+  GOCACHE: "$CI_PROJECT_DIR/.cache/go-build"
+  GOPATH: "$CI_PROJECT_DIR/.cache/go"
+
 before_script:
-  - export GOCACHE="$CI_PROJECT_DIR/.cache/go-build"
-  - export GOPATH="$CI_PROJECT_DIR/.cache/go"
   - mkdir -p "$GOCACHE" "$GOPATH"
   - go env
+
+lint:
+    image: golangci/golangci-lint:v1.60.0
+    stage: lint
+    cache:
+      key: "$CI_COMMIT_REF_SLUG"
+      paths:
+          - .cache/golangci-lint
+    script:
+      - golangci-lint run --timeout 5m
+    rules:
+      - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+        when: always
+      - if: '$CI_COMMIT_BRANCH == "main"'
+        when: always
+      - when: never
 
 test:
   image: golang:1.24.4
@@ -21,8 +39,6 @@ test:
   services:
     - name: mongo:5.0
       alias: mongo
-  variables:
-    MONGODB_URI: mongodb://mongo:27017/event_tracking_system
   script:
     - go mod download
     - go test -v ./...
