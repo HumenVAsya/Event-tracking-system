@@ -51,8 +51,6 @@ func MustLoad() *Config {
 		StoragePath: getEnv("STORAGE_PATH", "./storage"),
 		HTTPServer: HTTPServer{
 			Address:     getEnv("SERVER_ADDRESS", ":3000"),
-			Timeout:     getDurationEnv("SERVER_TIMEOUT", "4s"),
-			IdleTimeout: getDurationEnv("SERVER_IDLE_TIMEOUT", "60s"),
 		},
 		Logger: Logger{
 			Level: getEnv("LOG_LEVEL", "info"),
@@ -73,13 +71,4 @@ func getEnv(key, defaultValue string) string {
 		return value
 	}
 	return defaultValue
-}
-
-func getDurationEnv(key, defaultValue string) time.Duration {
-	value := getEnv(key, defaultValue)
-	duration, err := time.ParseDuration(value)
-	if err != nil {
-		log.Fatalf("invalid duration value for %s: %s", key, err)
-	}
-	return duration
 }
