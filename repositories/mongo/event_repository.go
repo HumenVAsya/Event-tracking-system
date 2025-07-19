@@ -9,7 +9,6 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-
 type mongoEventRepo struct {
 	collection *mongo.Collection
 }
@@ -65,4 +64,3 @@ func (r *mongoEventRepo) Delete(ctx context.Context, id string) error {
 
 	return nil
 }
-
