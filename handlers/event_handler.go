@@ -30,18 +30,20 @@ func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
 			h.GetAllEvents(w, r)
 		default:
 			w.WriteHeader(http.StatusMethodNotAllowed)
-			json.NewEncoder(w).Encode(map[string]string{
+			err := json.NewEncoder(w).Encode(map[string]string{
 				"message": "Method not allowed",
 			})
+			checkFailedEncode(w, err)
 			return
 		}
 	} else if strings.HasPrefix(cleanedPath, "/events/") && r.Method == http.MethodDelete {
 		h.DeleteEvent(w, r)
 	} else {
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]string{
+		err := json.NewEncoder(w).Encode(map[string]string{
 			"message": "Method not allowed",
 		})
+		checkFailedEncode(w, err)
 	}
 }
 
@@ -56,9 +58,10 @@ func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{
+		err := json.NewEncoder(w).Encode(map[string]string{
 			"message": "Invalid JSON or payload too large",
 		})
+		checkFailedEncode(w, err)
 		return
 	}
 
@@ -68,35 +71,41 @@ func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		switch err {
 		case services.ErrEventNameRequired:
 			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]string{
+			err := json.NewEncoder(w).Encode(map[string]string{
 				"message": "event_name is required",
 			})
+			checkFailedEncode(w, err)
 		case services.ErrTimestampInFuture:
 			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]string{
+			err := json.NewEncoder(w).Encode(map[string]string{
 				"message": "timestamp cannot be in the future",
 			})
+			checkFailedEncode(w, err)
 		case services.ErrTimestampTooOld:
 			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]string{
+			err := json.NewEncoder(w).Encode(map[string]string{
 				"message": "timestamp is too far in the past",
 			})
+			checkFailedEncode(w, err)
 		case services.ErrTooManyProperties:
 			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]string{
+			err := json.NewEncoder(w).Encode(map[string]string{
 				"message": "properties must contain no more than 100 fields",
 			})
+			checkFailedEncode(w, err)
 		default:
 			w.WriteHeader(http.StatusInternalServerError)
-			json.NewEncoder(w).Encode(map[string]string{
+			err := json.NewEncoder(w).Encode(map[string]string{
 				"message": "Failed to insert event",
 			})
+			checkFailedEncode(w, err)
 		}
 		return
 	}
 
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(response)
+	err = json.NewEncoder(w).Encode(response)
+	checkFailedEncode(w, err)
 }
 
 func (h *EventHandler) GetAllEvents(w http.ResponseWriter, r *http.Request) {
@@ -104,14 +113,16 @@ func (h *EventHandler) GetAllEvents(w http.ResponseWriter, r *http.Request) {
 	events, err := h.eventService.GetAllEvents(ctx)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]string{
+		err := json.NewEncoder(w).Encode(map[string]string{
 			"message": "Failed to fetch events",
 		})
+		checkFailedEncode(w, err)
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(events)
+	err = json.NewEncoder(w).Encode(events)
+	checkFailedEncode(w, err)
 }
 
 func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
@@ -120,9 +131,10 @@ func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 
 	if id == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{
+		err := json.NewEncoder(w).Encode(map[string]string{
 			"message": "ID is required",
 		})
+		checkFailedEncode(w, err)
 		return
 	}
 
@@ -132,21 +144,24 @@ func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 		switch err {
 		case services.ErrEventNotFound:
 			w.WriteHeader(http.StatusNotFound)
-			json.NewEncoder(w).Encode(map[string]string{
+			err := json.NewEncoder(w).Encode(map[string]string{
 				"message": "Event not found",
 			})
+			checkFailedEncode(w, err)
 		default:
 			w.WriteHeader(http.StatusInternalServerError)
-			json.NewEncoder(w).Encode(map[string]string{
+			err := json.NewEncoder(w).Encode(map[string]string{
 				"message": "Failed to delete event",
 			})
+			checkFailedEncode(w, err)
 		}
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]string{
+	err = json.NewEncoder(w).Encode(map[string]string{
 		"message": "Event deleted successfully",
 		"id":      id,
 	})
+	checkFailedEncode(w, err)
 }

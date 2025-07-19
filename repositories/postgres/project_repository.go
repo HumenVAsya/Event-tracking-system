@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"log"
 
 	"github.com/google/uuid"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
@@ -30,7 +31,7 @@ func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uu
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer closeRows(rows)
 
 	var projectList []*models.Project
 	for rows.Next() {
@@ -88,7 +89,7 @@ func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *utils.Paginat
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer closeRows(rows)
 
 	var projectList []*models.Project
 	for rows.Next() {
@@ -146,4 +147,11 @@ func (r *PostgresProjectRepository) GetByID(ctx context.Context, projectId uuid.
 		p.Description = &description.String
 	}
 	return &p, nil
+}
+
+func closeRows(rows *sql.Rows) {
+	if err := rows.Close(); err != nil {
+		// Log the error but do not return it, as this is a cleanup function
+		log.Printf("Failed to close rows: %v", err)
+	}
 }

@@ -23,15 +23,15 @@ func NewRouter(eventsService services.EventService, projectService services.Proj
 	mux.Handle("/events", http.HandlerFunc(eventHandler.Handle))
 	mux.Handle("/events/", http.HandlerFunc(eventHandler.Handle))
 
-	// TODO: Replace with stats package handler
-	mux.Handle("/stats", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("Stats handler"))
-	}))
+	// TODO: Commented due lint error, need to implement actual handlers
 
-	// TODO: Replace with users package handler
-	mux.Handle("/users", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("Users handler"))
-	}))
+	// mux.Handle("/stats", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	// 	w.Write([]byte("Stats handler"))
+	// }))
+
+	// mux.Handle("/users", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	// 	w.Write([]byte("Users handler"))
+	// }))
 
 	return mux
 }

@@ -34,10 +34,10 @@ func (s *projectService) CreateProject(ctx context.Context, body io.Reader) (map
 	decoder := json.NewDecoder(body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&req); err != nil {
-		return nil, errors.New("Invalid JSON or payload too large")
+		return nil, errors.New("invalid JSON or payload too large")
 	}
 	if req.OwnerID == uuid.Nil {
-		return nil, errors.New("Invalid owner_id")
+		return nil, errors.New("invalid owner_id")
 	}
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, errors.New("name of the project is required")
@@ -51,7 +51,7 @@ func (s *projectService) CreateProject(ctx context.Context, body io.Reader) (map
 		UpdatedAt:   time.Now(),
 	}
 	if err := s.projectRepo.Insert(ctx, &proj); err != nil {
-		return nil, errors.New("Failed to create the project")
+		return nil, errors.New("failed to create the project")
 	}
 	return map[string]interface{}{
 		"id":          proj.ID.String(),
@@ -74,7 +74,7 @@ func (s *projectService) GetProjects(ctx context.Context, ownerId string, limit,
 	if ownerId != "" {
 		uuidVal, err := uuid.Parse(ownerId)
 		if err != nil {
-			return nil, errors.New("Invalid owner_id")
+			return nil, errors.New("invalid owner_id")
 		}
 		return s.projectRepo.GetByOwnerId(ctx, uuidVal, pag)
 	}
@@ -84,7 +84,7 @@ func (s *projectService) GetProjects(ctx context.Context, ownerId string, limit,
 func (s *projectService) GetProjectById(ctx context.Context, id string) (*models.Project, error) {
 	uuidVal, err := uuid.Parse(id)
 	if err != nil {
-		return nil, errors.New("Invalid project_id")
+		return nil, errors.New("invalid project_id")
 	}
 	project, err := s.projectRepo.GetByID(ctx, uuidVal)
 	if err != nil {
@@ -96,14 +96,14 @@ func (s *projectService) GetProjectById(ctx context.Context, id string) (*models
 func (s *projectService) UpdateProject(ctx context.Context, id string, body io.Reader) (*models.Project, error) {
 	projectId, err := uuid.Parse(id)
 	if err != nil {
-		return nil, errors.New("Invalid project_id")
+		return nil, errors.New("invalid project_id")
 	}
 	var req models.ProjectInput
 	if err := json.NewDecoder(body).Decode(&req); err != nil {
-		return nil, errors.New("Invalid json")
+		return nil, errors.New("invalid json")
 	}
 	if req.OwnerID == uuid.Nil {
-		return nil, errors.New("Invalid owner_id")
+		return nil, errors.New("invalid owner_id")
 	}
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, errors.New("name of the project is required")
