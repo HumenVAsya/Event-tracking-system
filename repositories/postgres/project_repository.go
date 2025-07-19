@@ -3,18 +3,24 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"log"
 
 	"github.com/google/uuid"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/utils"
 )
 
 type PostgresProjectRepository struct {
 	db *sql.DB
+	logger logger.Interface
 }
 
-func NewPostgresProjectRepository(db *sql.DB) *PostgresProjectRepository {
-	return &PostgresProjectRepository{db: db}
+func NewPostgresProjectRepository(db *sql.DB, l logger.Interface) *PostgresProjectRepository {
+	return &PostgresProjectRepository{
+		db: db,
+		logger: l,
+	}
 }
 
 func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uuid.UUID, p *utils.Pagination) ([]*models.Project, error) {
@@ -30,7 +36,7 @@ func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uu
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer closeRows(rows)
 
 	var projectList []*models.Project
 	for rows.Next() {
@@ -62,6 +68,11 @@ func (r *PostgresProjectRepository) Insert(ctx context.Context, p *models.Projec
 	`
 
 	_, err := r.db.ExecContext(ctx, query, p.ID, p.OwnerID, p.Name, p.Description, p.CreatedAt, p.UpdatedAt)
+	if err != nil {
+		r.logger.Error("failed to insert project", "error", err, "projectID", p.ID)
+	} else {
+		r.logger.Info("project inserted", "projectID", p.ID)
+	}
 	return err
 }
 
@@ -72,8 +83,20 @@ func (r *PostgresProjectRepository) Update(ctx context.Context, projectId uuid.U
 		WHERE id = $4
 	`
 
-	_, err := r.db.ExecContext(ctx, query, p.Name, p.Description, p.UpdatedAt, projectId)
-	return err
+	res, err := r.db.ExecContext(ctx, query, p.Name, p.Description, p.UpdatedAt, projectId)
+	if err != nil {
+		r.logger.Error("failed to update project", "error", err, "projectID", projectId)
+		return err
+	}
+
+	rowsAffected, _ := res.RowsAffected()
+	if rowsAffected == 0 {
+		r.logger.Warn("no project updated", "projectID", projectId)
+	} else {
+		r.logger.Info("project updated", "projectID", projectId, "rowsAffected", rowsAffected)
+	}
+
+	return nil
 }
 
 func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *utils.Pagination) ([]*models.Project, error) {
@@ -86,9 +109,10 @@ func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *utils.Paginat
 
 	rows, err := r.db.QueryContext(ctx, query, p.Limit, p.Offset)
 	if err != nil {
+		r.logger.Error("failed to query all projects", "error", err, "limit", p.Limit, "offset", p.Offset)
 		return nil, err
 	}
-	defer rows.Close()
+	defer closeRows(rows)
 
 	var projectList []*models.Project
 	for rows.Next() {
@@ -102,6 +126,7 @@ func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *utils.Paginat
 			&project.CreatedAt,
 			&project.UpdatedAt,
 		); err != nil {
+			r.logger.Error("failed to scan project row", "error", err)
 			return nil, err
 		}
 
@@ -114,8 +139,11 @@ func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *utils.Paginat
 	}
 
 	if err := rows.Err(); err != nil {
+		r.logger.Error("row iteration error in GetAll", "error", err)
 		return nil, err
 	}
+
+	r.logger.Debug("fetched projects", "count", len(projectList), "limit", p.Limit, "offset", p.Offset)
 
 	return projectList, nil
 }
@@ -140,10 +168,20 @@ func (r *PostgresProjectRepository) GetByID(ctx context.Context, projectId uuid.
 		&p.CreatedAt,
 		&p.UpdatedAt,
 	); err != nil {
+		r.logger.Warn("project not found", "projectID", projectId, "error", err)
 		return nil, err
 	}
 	if description.Valid {
 		p.Description = &description.String
 	}
+
+	r.logger.Debug("project fetched", "projectID", projectId)
 	return &p, nil
+}
+
+func closeRows(rows *sql.Rows) {
+	if err := rows.Close(); err != nil {
+		// Log the error but do not return it, as this is a cleanup function
+		log.Printf("Failed to close rows: %v", err)
+	}
 }

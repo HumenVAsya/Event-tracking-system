@@ -7,17 +7,17 @@ import (
 )
 
 type Event struct {
-	ID        bson.ObjectID `bson:"_id,omitempty" json:"id"`
-	Name      string        `json:"event_name"`
-	Timestamp time.Time     `json:"timestamp"`
-	ProjectId string        `json:"project_id,omitempty"`
+	ID         bson.ObjectID          `bson:"_id,omitempty" json:"id"`
+	Name       string                 `json:"event_name"`
+	Timestamp  time.Time              `json:"timestamp"`
+	ProjectId  string                 `json:"project_id,omitempty"`
 	Properties map[string]interface{} `json:"properties,omitempty"`
 }
 
 type CreateEventRequest struct {
-	Name      string    `json:"event_name"`
-	Timestamp time.Time `json:"timestamp"`
-	ProjectId string    `json:"project_id,omitempty"`
+	Name       string                 `json:"event_name"`
+	Timestamp  time.Time              `json:"timestamp"`
+	ProjectId  string                 `json:"project_id,omitempty"`
 	Properties map[string]interface{} `json:"properties,omitempty"`
 }
 
@@ -28,10 +28,10 @@ type EventCreateResponse struct {
 
 func (e *Event) ToResponse() Event {
 	return Event{
-		ID:        e.ID,
-		Name:      e.Name,
-		Timestamp: e.Timestamp,
-		ProjectId: e.ProjectId,
+		ID:         e.ID,
+		Name:       e.Name,
+		Timestamp:  e.Timestamp,
+		ProjectId:  e.ProjectId,
 		Properties: e.Properties,
 	}
 }

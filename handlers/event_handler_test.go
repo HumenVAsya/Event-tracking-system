@@ -218,9 +218,7 @@ func TestEventHandler_Handle(t *testing.T) {
 				req = httptest.NewRequest(tt.method, tt.path, nil)
 			}
 
-
 			rr := httptest.NewRecorder()
-
 
 			handler.Handle(rr, req)
 

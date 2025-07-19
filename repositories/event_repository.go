@@ -11,4 +11,3 @@ type EventRepository interface {
 	GetAll(ctx context.Context) ([]*models.Event, error)
 	Delete(ctx context.Context, id string) error
 }
-

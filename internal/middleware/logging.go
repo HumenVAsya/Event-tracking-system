@@ -27,7 +27,7 @@ func (rw *responseWriter) Write(b []byte) (int, error) {
 
 func LoggingMiddleware(log logger.Interface) func(next http.Handler) http.Handler {
 	httpLogger := log.WithGroup("http")
-	
+
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
