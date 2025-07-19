@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -12,11 +13,13 @@ import (
 
 type mongoEventRepo struct {
 	collection *mongo.Collection
+	logger     logger.Interface
 }
 
-func NewMongoEventRepository(MDB *mongo.Database) repositories.EventRepository {
+func NewMongoEventRepository(MDB *mongo.Database, l logger.Interface) repositories.EventRepository {
 	return &mongoEventRepo{
 		collection: MDB.Collection("events"),
+		logger:     l,
 	}
 }
 
@@ -26,6 +29,12 @@ func (r *mongoEventRepo) Insert(ctx context.Context, event *models.Event) error 
 	}
 
 	_, err := r.collection.InsertOne(ctx, event)
+	if err != nil {
+		r.logger.Error("failed to insert event", "error", err, "event", event)
+		return err
+	}
+
+	r.logger.Debug("event inserted", "eventID", event.ID.Hex())
 	return err
 }
 
@@ -55,17 +64,21 @@ func (r *mongoEventRepo) GetAll(ctx context.Context) ([]*models.Event, error) {
 func (r *mongoEventRepo) Delete(ctx context.Context, id string) error {
 	objectID, err := bson.ObjectIDFromHex(id)
 	if err != nil {
+		r.logger.Warn("invalid object ID", "id", id, "error", err)
 		return err
 	}
 
 	result, err := r.collection.DeleteOne(ctx, bson.M{"_id": objectID})
 	if err != nil {
+		r.logger.Error("failed to delete event", "id", id, "error", err)
 		return err
 	}
 
 	if result.DeletedCount == 0 {
+		r.logger.Error("failed to delete event", "id", id, "error", err)
 		return mongo.ErrNoDocuments
 	}
 
+	r.logger.Info("event deleted", "id", id)
 	return nil
 }

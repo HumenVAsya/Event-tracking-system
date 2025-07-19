@@ -45,8 +45,8 @@ func main() {
 	}()
 
 	// Repository layer
-	eventRepo := mongo.NewMongoEventRepository(mdb)
-	projectRepo := postgres.NewPostgresProjectRepository(db)
+	eventRepo := mongo.NewMongoEventRepository(mdb, appLogger)
+	projectRepo := postgres.NewPostgresProjectRepository(db, appLogger)
 
 	// Service layer
 	eventService := services.NewEventService(eventRepo)
