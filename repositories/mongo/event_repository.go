@@ -2,6 +2,7 @@ package mongo
 
 import (
 	"context"
+	"log"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories"
@@ -33,7 +34,11 @@ func (r *mongoEventRepo) GetAll(ctx context.Context) ([]*models.Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer cursor.Close(ctx)
+	defer func(){
+		if err := cursor.Close(ctx); err != nil {
+			log.Printf("Failed to close cursor: %v", err)
+		}
+	}()
 
 	var events []*models.Event
 	for cursor.Next(ctx) {

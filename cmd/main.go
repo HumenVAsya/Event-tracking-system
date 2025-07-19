@@ -38,7 +38,11 @@ func main() {
 	if err != nil {
 		appLogger.Error("Failed to connect to PostgreSQL", "error", err)
 	}
-	defer db.Close()
+	defer func() {
+		if err := db.Close(); err != nil {
+			appLogger.Error("Failed to close PostgreSQL connection", "error", err)
+		}
+	}()
 
 	// Repository layer
 	eventRepo := mongo.NewMongoEventRepository(mdb)

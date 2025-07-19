@@ -46,7 +46,8 @@ func (h *ProjectHandler) Handle(w http.ResponseWriter, r *http.Request) {
 
 func (h *ProjectHandler) methodNotAllowed(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusMethodNotAllowed)
-	json.NewEncoder(w).Encode(map[string]string{"message": "Method not allowed"})
+	err := json.NewEncoder(w).Encode(map[string]string{"message": "Method not allowed"})
+	checkFailedEncode(w, err)
 }
 
 func (h *ProjectHandler) CreateProject(w http.ResponseWriter, r *http.Request) {
@@ -56,11 +57,13 @@ func (h *ProjectHandler) CreateProject(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Printf("Create error: %v", err)
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
+		err := json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
+		checkFailedEncode(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(response)
+	err = json.NewEncoder(w).Encode(response)
+	checkFailedEncode(w, err)
 }
 
 func (h *ProjectHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
@@ -72,11 +75,13 @@ func (h *ProjectHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Printf("Fetch error: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]string{"message": "Failed to fetch projects"})
+		err := json.NewEncoder(w).Encode(map[string]string{"message": "Failed to fetch projects"})
+		checkFailedEncode(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(projects)
+	err = json.NewEncoder(w).Encode(projects)
+	checkFailedEncode(w, err)
 }
 
 func (h *ProjectHandler) GetProjectById(w http.ResponseWriter, r *http.Request) {
@@ -85,11 +90,13 @@ func (h *ProjectHandler) GetProjectById(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		log.Printf("GetById error: %v", err)
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
+		err := json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
+		checkFailedEncode(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(project)
+	err = json.NewEncoder(w).Encode(project)
+	checkFailedEncode(w, err)
 }
 
 func (h *ProjectHandler) UpdateProject(w http.ResponseWriter, r *http.Request) {
@@ -98,9 +105,11 @@ func (h *ProjectHandler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Printf("Update error: %v", err)
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
+		err := json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
+		checkFailedEncode(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(project)
+	err = json.NewEncoder(w).Encode(project)
+	checkFailedEncode(w, err)
 }
