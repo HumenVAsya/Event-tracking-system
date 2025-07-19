@@ -38,7 +38,8 @@ type Postgres struct {
 }
 
 type MongoDB struct {
-	URI string
+	URI          string
+	DatabaseName string
 }
 
 func MustLoad() *Config {
@@ -50,7 +51,7 @@ func MustLoad() *Config {
 		Env:         getEnv("ENV", "local"),
 		StoragePath: getEnv("STORAGE_PATH", "./storage"),
 		HTTPServer: HTTPServer{
-			Address:     getEnv("SERVER_ADDRESS", ":3000"),
+			Address: getEnv("SERVER_ADDRESS", ":3000"),
 		},
 		Logger: Logger{
 			Level: getEnv("LOG_LEVEL", "info"),
@@ -59,7 +60,8 @@ func MustLoad() *Config {
 			ConnString: getEnv("PG_CONN_STRING", ""),
 		},
 		MongoDB: MongoDB{
-			URI: getEnv("MONGODB_URI", ""),
+			URI:          getEnv("MONGODB_URI", ""),
+			DatabaseName: getEnv("MONGODB_DATABASE", "event_tracking_system"),
 		},
 	}
 

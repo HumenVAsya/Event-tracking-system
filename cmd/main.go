@@ -23,7 +23,7 @@ func main() {
 	//  MongoDB setup
 	ctx := context.Background()
 	mongoClient := mongodb.GetClient(ctx, cfg.MongoDB.URI)
-	mdb := mongoClient.Database("event_tracking_system")
+	mdb := mongoClient.Database(cfg.MongoDB.DatabaseName)
 
 	// Postgres setup
 	db, err := sql.Open("postgres", cfg.Postgres.ConnString)
