@@ -17,6 +17,10 @@ var (
 	log            logger.Interface
 )
 
+func SetLogger(l logger.Interface) {
+	log = l
+}
+
 // Singleton MongoDB client.
 func GetClient(ctx context.Context) *mongo.Client {
 	clientOnce.Do(func() {

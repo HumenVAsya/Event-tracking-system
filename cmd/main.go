@@ -26,6 +26,7 @@ func main() {
 
 	cfg := config.MustLoad()
 	appLogger := logger.NewLogger(cfg.Env)
+	mongodb.SetLogger(appLogger)
 
 	//  MongoDB setup
 	ctx := context.Background()
