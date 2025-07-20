@@ -2,7 +2,6 @@ package mongodb
 
 import (
 	"context"
-	"os"
 	"sync"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
@@ -22,9 +21,8 @@ func SetLogger(l logger.Interface) {
 }
 
 // Singleton MongoDB client.
-func GetClient(ctx context.Context) *mongo.Client {
+func GetClient(ctx context.Context, uri string) *mongo.Client {
 	clientOnce.Do(func() {
-		uri := os.Getenv("MONGODB_URI")
 		if uri == "" {
 			log.Error("MONGODB_URI not set")
 		}

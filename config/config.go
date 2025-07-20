@@ -19,6 +19,8 @@ type Config struct {
 	StoragePath string
 	HTTPServer  HTTPServer
 	Logger      Logger
+	Postgres    Postgres
+	MongoDB     MongoDB
 }
 
 type HTTPServer struct {
@@ -31,6 +33,15 @@ type Logger struct {
 	Level string
 }
 
+type Postgres struct {
+	ConnString string
+}
+
+type MongoDB struct {
+	URI          string
+	DatabaseName string
+}
+
 func MustLoad() *Config {
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found or error loading it:", err)
@@ -40,12 +51,17 @@ func MustLoad() *Config {
 		Env:         getEnv("ENV", "local"),
 		StoragePath: getEnv("STORAGE_PATH", "./storage"),
 		HTTPServer: HTTPServer{
-			Address:     getEnv("SERVER_ADDRESS", ":3000"),
-			Timeout:     getDurationEnv("SERVER_TIMEOUT", "4s"),
-			IdleTimeout: getDurationEnv("SERVER_IDLE_TIMEOUT", "60s"),
+			Address: getEnv("SERVER_ADDRESS", ":3000"),
 		},
 		Logger: Logger{
 			Level: getEnv("LOG_LEVEL", "info"),
+		},
+		Postgres: Postgres{
+			ConnString: getEnv("PG_CONN_STRING", ""),
+		},
+		MongoDB: MongoDB{
+			URI:          getEnv("MONGODB_URI", ""),
+			DatabaseName: getEnv("MONGODB_DATABASE", "event_tracking_system"),
 		},
 	}
 
@@ -57,13 +73,4 @@ func getEnv(key, defaultValue string) string {
 		return value
 	}
 	return defaultValue
-}
-
-func getDurationEnv(key, defaultValue string) time.Duration {
-	value := getEnv(key, defaultValue)
-	duration, err := time.ParseDuration(value)
-	if err != nil {
-		log.Fatalf("invalid duration value for %s: %s", key, err)
-	}
-	return duration
 }
