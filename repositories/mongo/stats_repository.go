@@ -16,7 +16,6 @@ type mongoEventStatsRepo struct {
 	logger     logger.Interface
 }
 
-// NewMongoEventStatsRepository creates a new MongoDB event stats repository
 func NewMongoEventStatsRepository(MDB *mongo.Database, l logger.Interface) repositories.StatsRepository {
 	return &mongoEventStatsRepo{
 		collection: MDB.Collection("events"),

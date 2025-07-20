@@ -22,7 +22,6 @@ type statsService struct {
 	statsRepo repositories.StatsRepository
 }
 
-// NewStatsService creates a new stats service instance
 func NewStatsService(repo repositories.StatsRepository) StatsService {
 	return &statsService{
 		statsRepo: repo,
@@ -30,7 +29,6 @@ func NewStatsService(repo repositories.StatsRepository) StatsService {
 }
 
 func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
-	// Validate project ID format (assuming UUID)
 	if req.ProjectID == "" {
 		return nil, ErrInvalidProjectID
 	}
@@ -51,10 +49,8 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 		return nil, err
 	}
 
-	// Process events into stats entries
 	entries := s.processEventsToStats(events, req)
 
-	// Apply pagination to entries
 	totalEntries := len(entries)
 	start := req.Offset
 	if start >= totalEntries {
@@ -77,7 +73,6 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 
 func (s *statsService) processEventsToStats(events []*models.Event, req *models.GetStatsRequest) []models.StatsEntry {
 	if req.GroupBy == "" {
-		// No grouping - just count all events
 		if len(events) == 0 {
 			return []models.StatsEntry{}
 		}
@@ -85,14 +80,13 @@ func (s *statsService) processEventsToStats(events []*models.Event, req *models.
 		return []models.StatsEntry{
 			{
 				ProjectID: req.ProjectID,
-				EventName: req.EventName, // Will be empty string if not filtered
-				Period:    time.Now(),    // You might want to use a different time
+				EventName: req.EventName, 
+				Period:    time.Now(),
 				Count:     len(events),
 			},
 		}
 	}
 
-	// Group by event_type or date
 	statsMap := make(map[string]*models.StatsEntry)
 
 	for _, event := range events {
@@ -102,12 +96,11 @@ func (s *statsService) processEventsToStats(events []*models.Event, req *models.
 
 		switch req.GroupBy {
 		case "event_type":
-			key = event.Name // Using event.Name 
+			key = event.Name 
 			eventName = event.Name
-			period = event.Timestamp // Using actual event timestamp
+			period = event.Timestamp
 		case "date":
-			// Group by date using event Timestamp
-			eventDate := event.Timestamp.Truncate(24 * time.Hour) // Group by day
+			eventDate := event.Timestamp.Truncate(24 * time.Hour)
 			key = eventDate.Format("2006-01-02")
 			period = eventDate
 			eventName = event.Name
@@ -127,7 +120,6 @@ func (s *statsService) processEventsToStats(events []*models.Event, req *models.
 		}
 	}
 
-	// Convert map to slice
 	entries := make([]models.StatsEntry, 0, len(statsMap))
 	for _, entry := range statsMap {
 		entries = append(entries, *entry)
