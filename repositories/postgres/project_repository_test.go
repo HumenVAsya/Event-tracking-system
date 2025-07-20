@@ -25,7 +25,7 @@ func (l *MockLogger) WithGroup(name string) logger.Interface { return l }
 
 func TestInsert(t *testing.T) {
 	db, mock, _ := sqlmock.New()
-	defer db.Close()
+	defer dbCloseWithCheck(db)()
 
 	repo := NewPostgresProjectRepository(db, &MockLogger{})
 
@@ -48,7 +48,7 @@ func TestInsert(t *testing.T) {
 
 func TestGetByOwnerId(t *testing.T) {
 	db, mock, _ := sqlmock.New()
-	defer db.Close()
+	defer dbCloseWithCheck(db)()
 
 	repo := NewPostgresProjectRepository(db, &MockLogger{})
 	ownerID := uuid.New()
@@ -74,7 +74,7 @@ func TestGetByOwnerId(t *testing.T) {
 
 func TestGetAll(t *testing.T) {
 	db, mock, _ := sqlmock.New()
-	defer db.Close()
+	defer dbCloseWithCheck(db)()
 
 	repo := NewPostgresProjectRepository(db, &MockLogger{})
 	pagination := &utils.Pagination{Limit: 5, Offset: 0}
@@ -99,7 +99,7 @@ func TestGetAll(t *testing.T) {
 
 func TestUpdate(t *testing.T) {
 	db, mock, _ := sqlmock.New()
-	defer db.Close()
+	defer dbCloseWithCheck(db)()
 
 	repo := NewPostgresProjectRepository(db, &MockLogger{})
 
@@ -121,7 +121,7 @@ func TestUpdate(t *testing.T) {
 
 func TestGetByID(t *testing.T) {
 	db, mock, _ := sqlmock.New()
-	defer db.Close()
+	defer dbCloseWithCheck(db)()
 
 	repo := NewPostgresProjectRepository(db, &MockLogger{})
 	projectID := uuid.New()
@@ -140,4 +140,12 @@ func TestGetByID(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, "GetByID Project", project.Name)
 	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
+func dbCloseWithCheck(db *sql.DB) func() {
+	return func() {
+		if err := db.Close(); err != nil {
+			panic("Failed to close database connection: " + err.Error())
+		}
+	}
 }
