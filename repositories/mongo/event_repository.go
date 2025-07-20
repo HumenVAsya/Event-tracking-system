@@ -9,10 +9,20 @@ import (
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
+type Collection interface {
+	InsertOne(ctx context.Context, doc interface{},
+		opts ...options.Lister[options.InsertOneOptions]) (*mongo.InsertOneResult, error)
+	Find(ctx context.Context, filter interface{},
+		opts ...options.Lister[options.FindOptions]) (*mongo.Cursor, error)
+	DeleteOne(ctx context.Context, filter interface{},
+		opts ...options.Lister[options.DeleteOneOptions]) (*mongo.DeleteResult, error)
+}
+
 type mongoEventRepo struct {
-	collection *mongo.Collection
+	collection Collection
 	logger     logger.Interface
 }
 
@@ -43,7 +53,7 @@ func (r *mongoEventRepo) GetAll(ctx context.Context) ([]*models.Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func(){
+	defer func() {
 		if err := cursor.Close(ctx); err != nil {
 			log.Printf("Failed to close cursor: %v", err)
 		}
