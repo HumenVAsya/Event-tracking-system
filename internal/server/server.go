@@ -13,8 +13,8 @@ type Server struct {
 	Handler http.Handler
 }
 
-func NewServer(log logger.Interface, eventsService services.EventService, projectService services.ProjectService) *Server {
-	router := NewRouter(eventsService, projectService)
+func NewServer(log logger.Interface, eventsService services.EventService, projectService services.ProjectService, statsService services.StatsService) *Server {
+	router := NewRouter(eventsService, projectService, statsService)
 
 	loggingHandler := middleware.LoggingMiddleware(log)(router)
 

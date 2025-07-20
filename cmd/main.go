@@ -46,13 +46,15 @@ func main() {
 
 	// Repository layer
 	eventRepo := mongo.NewMongoEventRepository(mdb, appLogger)
+	statsRepo := mongo.NewMongoEventStatsRepository(mdb, appLogger)
 	projectRepo := postgres.NewPostgresProjectRepository(db, appLogger)
 
 	// Service layer
 	eventService := services.NewEventService(eventRepo)
 	projectService := services.NewProjectService(projectRepo)
+	statsService := services.NewStatsService(statsRepo)
 
-	srv := server.NewServer(appLogger, eventService, projectService)
+	srv := server.NewServer(appLogger, eventService, projectService, statsService)
 
 	appLogger.Info("Server is running on http://localhost:3000")
 	if err := http.ListenAndServe(":3000", srv.Handler); err != nil {
