@@ -20,6 +20,19 @@ sudo docker compose down --volumes --remove-orphans \
 && sudo docker compose up
 ```
 
+## Event generator
+
+Use the following command to run cli event generator:
+
+```
+go run cmd/event-generator/main.go cmd/event-generator/event_generator.go \
+  --url http://localhost:3000/events \
+  --projectId a1b2c3d4-e5f6-7890-1234-567890abcdef \
+  --count 10000 \
+  --intervalMs 10 \
+  --workers 3
+```
+
 ## curl http request templates
 
 ```
