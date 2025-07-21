@@ -31,7 +31,11 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 		r.logger.Error("failed to get events by project ID", "projectID", projectID, "error", err)
 		return nil, err
 	}
-	defer cursor.Close(ctx)
+	defer func() {
+		if err := cursor.Close(ctx); err != nil {
+			r.logger.Error("failed to close cursor", "error", err)
+		}
+	}()
 
 	var events []*models.Event
 	for cursor.Next(ctx) {
@@ -75,7 +79,11 @@ func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectI
 		r.logger.Error("failed to get events with filters", "projectID", projectID, "error", err)
 		return nil, err
 	}
-	defer cursor.Close(ctx)
+	defer func() {
+		if err := cursor.Close(ctx); err != nil {
+			r.logger.Error("failed to close cursor", "error", err)
+		}
+	}()
 
 	var events []*models.Event
 	for cursor.Next(ctx) {
