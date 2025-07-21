@@ -82,7 +82,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:           `{"event_name":"test_event","project_id":}`,
 			mockService:    &mockEventService{},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message":"Invalid JSON or payload too large"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid Request","status":400,"detail":"Invalid JSON or payload too large","instance":"/events"}`,
 		},
 		{
 			name:   "POST /events - event name required",
@@ -95,7 +95,7 @@ func TestEventHandler_Handle(t *testing.T) {
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message":"event_name is required"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"event_name is required","instance":"/events"}`,
 		},
 		{
 			name:   "POST /events - timestamp in future",
@@ -108,7 +108,7 @@ func TestEventHandler_Handle(t *testing.T) {
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message":"timestamp cannot be in the future"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"timestamp cannot be in the future","instance":"/events"}`,
 		},
 		{
 			name:   "POST /events - timestamp too old",
@@ -121,7 +121,7 @@ func TestEventHandler_Handle(t *testing.T) {
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message":"timestamp is too far in the past"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"timestamp is too far in the past","instance":"/events"}`,
 		},
 		{
 			name:   "POST /events - too many properties",
@@ -134,7 +134,7 @@ func TestEventHandler_Handle(t *testing.T) {
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message":"properties must contain no more than 100 fields"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"properties must contain no more than 100 fields","instance":"/events"}`,
 		},
 		{
 			name:           "GET /events - success",
@@ -183,7 +183,7 @@ func TestEventHandler_Handle(t *testing.T) {
 				},
 			},
 			expectedStatus: http.StatusNotFound,
-			expectedBody:   `{"message":"Event not found"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/404","title":"Not Found","status":404,"detail":"Event not found","instance":"/events/123"}`,
 		},
 		{
 			name:           "PUT /events - method not allowed",
@@ -192,7 +192,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:           "",
 			mockService:    &mockEventService{},
 			expectedStatus: http.StatusMethodNotAllowed,
-			expectedBody:   `{"message":"Method not allowed"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method Not Allowed","status":405,"detail":"This method is not supported on /events","instance":"/events"}`,
 		},
 		{
 			name:           "GET /invalid-path - method not allowed",
@@ -201,7 +201,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:           "",
 			mockService:    &mockEventService{},
 			expectedStatus: http.StatusMethodNotAllowed,
-			expectedBody:   `{"message":"Method not allowed"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method Not Allowed","status":405,"detail":"This method is not supported","instance":"/invalid-path"}`,
 		},
 	}
 
@@ -264,6 +264,15 @@ func jsonEqual(a, b interface{}) bool {
 	return bytes.Equal(aBytes, bBytes)
 }
 
+
+type ErrorResponse struct {
+	Type     string `json:"type"`
+	Title    string `json:"title"`
+	Status   int    `json:"status"`
+	Detail   string `json:"detail"`
+	Instance string `json:"instance"`
+}
+
 func TestEventHandler_CreateEvent_PayloadSizeLimit(t *testing.T) {
 	uuid := "eaf78ee5-acbf-4170-85bb-8d1995bb455a"
 
@@ -284,13 +293,13 @@ func TestEventHandler_CreateEvent_PayloadSizeLimit(t *testing.T) {
 		t.Errorf("Expected status %d, got %d", http.StatusBadRequest, rr.Code)
 	}
 
-	var response map[string]string
+	var response ErrorResponse
 	if err := json.Unmarshal(rr.Body.Bytes(), &response); err != nil {
 		t.Fatalf("Failed to unmarshal response: %v", err)
 	}
 
-	if response["message"] != "Invalid JSON or payload too large" {
-		t.Errorf("Expected 'Invalid JSON or payload too large', got %s", response["message"])
+	if response.Detail != "Invalid JSON or payload too large" {
+		t.Errorf("Expected 'Invalid JSON or payload too large', got %s", response.Detail)
 	}
 }
 
@@ -312,12 +321,12 @@ func TestEventHandler_CreateEvent_UnknownFields(t *testing.T) {
 		t.Errorf("Expected status %d, got %d", http.StatusBadRequest, rr.Code)
 	}
 
-	var response map[string]string
+	var response ErrorResponse
 	if err := json.Unmarshal(rr.Body.Bytes(), &response); err != nil {
 		t.Fatalf("Failed to unmarshal response: %v", err)
 	}
 
-	if response["message"] != "Invalid JSON or payload too large" {
-		t.Errorf("Expected 'Invalid JSON or payload too large', got %s", response["message"])
+	if response.Detail != "Invalid JSON or payload too large" {
+		t.Errorf("Expected 'Invalid JSON or payload too large', got %s", response.Detail)
 	}
 }

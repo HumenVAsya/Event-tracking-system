@@ -7,6 +7,7 @@ import (
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/utils"
 )
 
 type EventHandler struct {
@@ -29,39 +30,25 @@ func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		case http.MethodGet:
 			h.GetAllEvents(w, r)
 		default:
-			w.WriteHeader(http.StatusMethodNotAllowed)
-			err := json.NewEncoder(w).Encode(map[string]string{
-				"message": "Method not allowed",
-			})
-			checkFailedEncode(w, err)
-			return
+			utils.WriteError(w, r, http.StatusMethodNotAllowed, "Method Not Allowed", "This method is not supported on /events")
 		}
 	} else if strings.HasPrefix(cleanedPath, "/events/") && r.Method == http.MethodDelete {
 		h.DeleteEvent(w, r)
 	} else {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		err := json.NewEncoder(w).Encode(map[string]string{
-			"message": "Method not allowed",
-		})
-		checkFailedEncode(w, err)
+		utils.WriteError(w, r, http.StatusMethodNotAllowed, "Method Not Allowed", "This method is not supported")
 	}
 }
 
 func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
-	// 1 MB limit for request body
 	const maxPayloadSize = 1 << 20
 	r.Body = http.MaxBytesReader(w, r.Body, maxPayloadSize)
 
 	var req models.CreateEventRequest
-
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
+
 	if err := decoder.Decode(&req); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		err := json.NewEncoder(w).Encode(map[string]string{
-			"message": "Invalid JSON or payload too large",
-		})
-		checkFailedEncode(w, err)
+		utils.WriteError(w, r, http.StatusBadRequest, "Invalid Request", "Invalid JSON or payload too large")
 		return
 	}
 
@@ -70,59 +57,39 @@ func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch err {
 		case services.ErrEventNameRequired:
-			w.WriteHeader(http.StatusBadRequest)
-			err := json.NewEncoder(w).Encode(map[string]string{
-				"message": "event_name is required",
-			})
-			checkFailedEncode(w, err)
+			utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "event_name is required")
 		case services.ErrTimestampInFuture:
-			w.WriteHeader(http.StatusBadRequest)
-			err := json.NewEncoder(w).Encode(map[string]string{
-				"message": "timestamp cannot be in the future",
-			})
-			checkFailedEncode(w, err)
+			utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "timestamp cannot be in the future")
 		case services.ErrTimestampTooOld:
-			w.WriteHeader(http.StatusBadRequest)
-			err := json.NewEncoder(w).Encode(map[string]string{
-				"message": "timestamp is too far in the past",
-			})
-			checkFailedEncode(w, err)
+			utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "timestamp is too far in the past")
 		case services.ErrTooManyProperties:
-			w.WriteHeader(http.StatusBadRequest)
-			err := json.NewEncoder(w).Encode(map[string]string{
-				"message": "properties must contain no more than 100 fields",
-			})
-			checkFailedEncode(w, err)
+			utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "properties must contain no more than 100 fields")
 		default:
-			w.WriteHeader(http.StatusInternalServerError)
-			err := json.NewEncoder(w).Encode(map[string]string{
-				"message": "Failed to insert event",
-			})
-			checkFailedEncode(w, err)
+			utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to insert event")
 		}
 		return
 	}
 
 	w.WriteHeader(http.StatusCreated)
-	err = json.NewEncoder(w).Encode(response)
-	checkFailedEncode(w, err)
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		return
+	}
 }
 
 func (h *EventHandler) GetAllEvents(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	events, err := h.eventService.GetAllEvents(ctx)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		err := json.NewEncoder(w).Encode(map[string]string{
-			"message": "Failed to fetch events",
-		})
-		checkFailedEncode(w, err)
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to fetch events")
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
-	err = json.NewEncoder(w).Encode(events)
-	checkFailedEncode(w, err)
+	if err := json.NewEncoder(w).Encode(events); err != nil {
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		return
+	}
 }
 
 func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
@@ -130,11 +97,7 @@ func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 	id := strings.Split(path, "/")[0]
 
 	if id == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		err := json.NewEncoder(w).Encode(map[string]string{
-			"message": "ID is required",
-		})
-		checkFailedEncode(w, err)
+		utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "ID is required")
 		return
 	}
 
@@ -143,25 +106,19 @@ func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch err {
 		case services.ErrEventNotFound:
-			w.WriteHeader(http.StatusNotFound)
-			err := json.NewEncoder(w).Encode(map[string]string{
-				"message": "Event not found",
-			})
-			checkFailedEncode(w, err)
+			utils.WriteError(w, r, http.StatusNotFound, "Not Found", "Event not found")
 		default:
-			w.WriteHeader(http.StatusInternalServerError)
-			err := json.NewEncoder(w).Encode(map[string]string{
-				"message": "Failed to delete event",
-			})
-			checkFailedEncode(w, err)
+			utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to delete event")
 		}
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
-	err = json.NewEncoder(w).Encode(map[string]string{
+	if err := json.NewEncoder(w).Encode(map[string]string{
 		"message": "Event deleted successfully",
 		"id":      id,
-	})
-	checkFailedEncode(w, err)
+	}); err != nil {
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		return
+	}
 }
