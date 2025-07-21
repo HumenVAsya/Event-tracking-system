@@ -52,14 +52,19 @@ func (h *ProjectHandler) methodNotAllowed(w http.ResponseWriter, r *http.Request
 func (h *ProjectHandler) CreateProject(w http.ResponseWriter, r *http.Request) {
 	const maxPayloadSize = 1 << 20
 	r.Body = http.MaxBytesReader(w, r.Body, maxPayloadSize)
+	
 	response, err := h.service.CreateProject(r.Context(), r.Body)
 	if err != nil {
 		log.Printf("Create error: %v", err)
 		utils.WriteError(w, r, http.StatusBadRequest, "Invalid project data", err.Error())
 		return
 	}
+	
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(response)
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		return
+	}
 }
 
 func (h *ProjectHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
@@ -67,37 +72,51 @@ func (h *ProjectHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
 	ownerIdParam := query.Get("owner_id")
 	limit, _ := strconv.Atoi(query.Get("limit"))
 	offset, _ := strconv.Atoi(query.Get("offset"))
+	
 	projects, err := h.service.GetProjects(r.Context(), ownerIdParam, limit, offset)
 	if err != nil {
 		log.Printf("Fetch error: %v", err)
 		utils.WriteError(w, r, http.StatusInternalServerError, "Failed to fetch projects", err.Error())
 		return
 	}
+	
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(projects)
+	if err := json.NewEncoder(w).Encode(projects); err != nil {
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		return
+	}
 }
 
 func (h *ProjectHandler) GetProjectById(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimPrefix(strings.TrimSuffix(r.URL.Path, "/"), "/projects/")
+	
 	project, err := h.service.GetProjectById(r.Context(), id)
 	if err != nil {
 		log.Printf("GetById error: %v", err)
 		utils.WriteError(w, r, http.StatusBadRequest, "Failed to fetch project", err.Error())
 		return
 	}
+	
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(project)
+	if err := json.NewEncoder(w).Encode(project); err != nil {
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		return
+	}
 }
 
 func (h *ProjectHandler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimPrefix(r.URL.Path, "/projects/")
+	
 	project, err := h.service.UpdateProject(r.Context(), id, r.Body)
 	if err != nil {
 		log.Printf("Update error: %v", err)
 		utils.WriteError(w, r, http.StatusBadRequest, "Failed to update project", err.Error())
-
 		return
 	}
+	
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(project)
+	if err := json.NewEncoder(w).Encode(project); err != nil {
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		return
+	}
 }
