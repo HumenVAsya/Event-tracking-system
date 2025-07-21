@@ -8,10 +8,10 @@ import (
 
 type Event struct {
 	ID         bson.ObjectID          `bson:"_id,omitempty" json:"id"`
-	Name       string                 `json:"event_name"`
-	Timestamp  time.Time              `json:"timestamp"`
-	ProjectId  string                 `json:"project_id,omitempty"`
-	Properties map[string]interface{} `json:"properties,omitempty"`
+	Name       string                 `bson:"event_name"`
+	Timestamp  time.Time              `bson:"timestamp"`
+	ProjectId  string                 `bson:"project_id" json:"project_id"`
+	Properties map[string]interface{} `bson:"properties,omitempty"`
 }
 
 type CreateEventRequest struct {
