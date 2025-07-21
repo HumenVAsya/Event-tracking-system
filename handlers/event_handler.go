@@ -71,7 +71,10 @@ func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(response)
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		return
+	}
 }
 
 func (h *EventHandler) GetAllEvents(w http.ResponseWriter, r *http.Request) {
@@ -83,7 +86,10 @@ func (h *EventHandler) GetAllEvents(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(events)
+	if err := json.NewEncoder(w).Encode(events); err != nil {
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		return
+	}
 }
 
 func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
@@ -108,8 +114,11 @@ func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]string{
+	if err := json.NewEncoder(w).Encode(map[string]string{
 		"message": "Event deleted successfully",
 		"id":      id,
-	})
+	}); err != nil {
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		return
+	}
 }
