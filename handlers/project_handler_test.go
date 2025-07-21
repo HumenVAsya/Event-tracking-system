@@ -109,8 +109,7 @@ func TestProjectHandler_Handle(t *testing.T) {
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message":"name of the project is required"}`,
-		},
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid project data","status":400,"detail":"name of the project is required","instance":"/projects"}`,		},
 		{
 			name:   "POST /projects - invalid UUID",
 			method: http.MethodPost,
@@ -122,7 +121,7 @@ func TestProjectHandler_Handle(t *testing.T) {
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message":"Invalid owner_id"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid project data","status":400,"detail":"Invalid owner_id","instance":"/projects"}`,
 		},
 		{
 			name:   "POST /projects - unknown fields",
@@ -135,7 +134,7 @@ func TestProjectHandler_Handle(t *testing.T) {
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message":"Invalid JSON or payload too large"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid project data","status":400,"detail":"Invalid JSON or payload too large","instance":"/projects"}`,
 		},
 		{
 			name:   "PUT /projects - invalid ID",
@@ -148,7 +147,7 @@ func TestProjectHandler_Handle(t *testing.T) {
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message":"Invalid project_id"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Failed to update project","status":400,"detail":"Invalid project_id","instance":"/projects/invalid-uuid"}`,
 		},
 		{
 			name:           "DELETE /projects - not allowed",
@@ -156,7 +155,7 @@ func TestProjectHandler_Handle(t *testing.T) {
 			path:           "/projects",
 			mockService:    &mockProjectService{},
 			expectedStatus: http.StatusMethodNotAllowed,
-			expectedBody:   `{"message":"Method not allowed"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method not allowed","status":405,"detail":"The HTTP method used is not supported for this endpoint","instance":"/projects"}`,
 		},
 	}
 
