@@ -7,12 +7,13 @@ import (
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 )
 
-func NewRouter(eventsService services.EventService, projectService services.ProjectService) http.Handler {
+func NewRouter(eventsService services.EventService, projectService services.ProjectService, statsService services.StatsService) http.Handler {
 	mux := http.NewServeMux()
 
 	// Handlers layer
 	eventHandler := handlers.NewEventHandler(eventsService)
 	projectHandler := handlers.NewProjectHandler(projectService)
+	statsHandler := handlers.NewStatsHandler(statsService)
 
 	// Routes
 	// Projects routes
@@ -24,10 +25,7 @@ func NewRouter(eventsService services.EventService, projectService services.Proj
 	mux.Handle("/events/", http.HandlerFunc(eventHandler.Handle))
 
 	// TODO: Commented due lint error, need to implement actual handlers
-
-	// mux.Handle("/stats", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-	// 	w.Write([]byte("Stats handler"))
-	// }))
+	mux.Handle("/stats", http.HandlerFunc(statsHandler.Handle))
 
 	// mux.Handle("/users", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 	// 	w.Write([]byte("Users handler"))
