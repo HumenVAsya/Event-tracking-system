@@ -17,7 +17,7 @@ type GetStatsRequest struct {
 
 type StatsEntry struct {
 	ProjectID string    `json:"project_id"`
-	EventName string    `json:"event_name"`
+	EventName *string    `json:"event_name,omitempty"`
 	Period    time.Time `json:"period"`
 	Count     int       `json:"count"`
 }

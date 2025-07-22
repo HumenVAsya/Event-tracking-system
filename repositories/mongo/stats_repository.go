@@ -44,6 +44,7 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 			r.logger.Error("failed to decode event", "error", err)
 			return nil, err
 		}
+
 		events = append(events, &evt)
 	}
 

@@ -23,6 +23,8 @@ func (m *mockStatsService) GetStats(ctx context.Context, req *models.GetStatsReq
 	return m.getStatsFunc(ctx, req)
 }
 
+func ptr(s string) *string { return &s }
+
 func TestStatsHandler_Handle(t *testing.T) {
 	projectID := uuid.New().String()
 	startTime := time.Now().Add(-24 * time.Hour).Format(time.RFC3339)
@@ -67,8 +69,8 @@ func TestStatsHandler_Handle(t *testing.T) {
 					return &models.StatsResponse{
 						Total: 25,
 						Entries: []models.StatsEntry{
-							{ProjectID: projectID, EventName: "click", Period: period1, Count: 15},
-							{ProjectID: projectID, EventName: "view", Period: period2, Count: 10},
+							{ProjectID: projectID, EventName: ptr("click"), Period: period1, Count: 15},
+							{ProjectID: projectID, EventName: ptr("view"), Period: period2, Count: 10},
 						},
 					}, nil
 				},
@@ -86,8 +88,8 @@ func TestStatsHandler_Handle(t *testing.T) {
 					return &models.StatsResponse{
 						Total: 50,
 						Entries: []models.StatsEntry{
-							{ProjectID: projectID, EventName: "page_view", Period: period1, Count: 30},
-							{ProjectID: projectID, EventName: "button_click", Period: period2, Count: 20},
+							{ProjectID: projectID, EventName: ptr("page_view"), Period: period1, Count: 30},
+							{ProjectID: projectID, EventName: ptr("button_click"), Period: period2, Count: 20},
 						},
 					}, nil
 				},
