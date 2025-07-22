@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
@@ -49,24 +50,35 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 		return nil, err
 	}
 
+	fmt.Println("Retrieved Events inside service:", events)
+
 	entries := s.processEventsToStats(events, req)
 
-	totalEntries := len(entries)
+	fmt.Println("Processed Stats Entries:", entries)
+
+	totalCount := 0
+
+	for _, entry := range entries {
+		totalCount += entry.Count
+	}
+
+	numEntries := len(entries)
+
 	start := req.Offset
-	if start >= totalEntries {
+	if start >= numEntries {
 		return &models.StatsResponse{
-			Total:   totalEntries,
+			Total:   totalCount,
 			Entries: []models.StatsEntry{},
 		}, nil
 	}
 
 	end := start + req.Limit
-	if end > totalEntries {
-		end = totalEntries
+	if end > numEntries {
+		end = numEntries
 	}
 
 	return &models.StatsResponse{
-		Total:   totalEntries,
+		Total:   totalCount,
 		Entries: entries[start:end],
 	}, nil
 }
@@ -77,10 +89,16 @@ func (s *statsService) processEventsToStats(events []*models.Event, req *models.
 			return []models.StatsEntry{}
 		}
 		
+		var eventNamePtr *string
+		if req.EventName != "" {
+			eventNamePtr = &req.EventName
+		} else {
+			eventNamePtr = nil
+		}
 		return []models.StatsEntry{
 			{
 				ProjectID: req.ProjectID,
-				EventName: req.EventName, 
+				EventName: eventNamePtr,
 				Period:    time.Now(),
 				Count:     len(events),
 			},
@@ -92,18 +110,18 @@ func (s *statsService) processEventsToStats(events []*models.Event, req *models.
 	for _, event := range events {
 		var key string
 		var period time.Time
-		var eventName string
+		var eventName *string
 
 		switch req.GroupBy {
 		case "event_type":
-			key = event.Name 
-			eventName = event.Name
+			key = event.Name
+			eventName = &event.Name
 			period = event.Timestamp
 		case "date":
 			eventDate := event.Timestamp.Truncate(24 * time.Hour)
 			key = eventDate.Format("2006-01-02")
 			period = eventDate
-			eventName = event.Name
+			eventName = &event.Name
 		default:
 			continue
 		}
