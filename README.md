@@ -33,6 +33,14 @@ go run cmd/event-generator/main.go cmd/event-generator/event_generator.go \
   --workers 3
 ```
 
+## Integration tests
+
+Use the following command to run integration tests in verbose mode
+
+```
+go test -v ./internal/testcontainers/
+```
+
 ## curl http request templates
 
 ```
