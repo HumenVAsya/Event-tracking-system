@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
@@ -50,11 +49,7 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 		return nil, err
 	}
 
-	fmt.Println("Retrieved Events inside service:", events)
-
 	entries := s.processEventsToStats(events, req)
-
-	fmt.Println("Processed Stats Entries:", entries)
 
 	totalCount := 0
 

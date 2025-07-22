@@ -2,7 +2,6 @@ package mongo
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
@@ -46,8 +45,6 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 			return nil, err
 		}
 
-		fmt.Printf("Decoded event: ID=%s, Name='%s', ProjectId=%s\n", evt.ID.Hex(), evt.Name, evt.ProjectId)
-
 		events = append(events, &evt)
 	}
 
@@ -56,7 +53,6 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 	}
 
 	r.logger.Debug("events retrieved by project ID", "projectID", projectID, "count", len(events))
-	fmt.Println("Retrieved Events inside repo:", events)
 	return events, nil
 }
 
