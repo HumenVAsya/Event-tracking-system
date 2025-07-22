@@ -62,6 +62,13 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 		totalCount += entry.Count
 	}
 
+	if req.GroupBy == "" {
+		return &models.StatsResponse{
+			Total:   totalCount,
+			Entries: entries,
+		}, nil
+	}
+
 	numEntries := len(entries)
 
 	start := req.Offset
@@ -88,7 +95,7 @@ func (s *statsService) processEventsToStats(events []*models.Event, req *models.
 		if len(events) == 0 {
 			return []models.StatsEntry{}
 		}
-		
+
 		var eventNamePtr *string
 		if req.EventName != "" {
 			eventNamePtr = &req.EventName
