@@ -16,13 +16,13 @@ import (
 )
 
 type mockProjectService struct {
-	createProjectFunc  func(ctx context.Context, body io.Reader) (map[string]interface{}, error)
+	createProjectFunc  func(ctx context.Context, body io.Reader) (*models.ProjectCreateResponse, error)
 	getProjectsFunc    func(ctx context.Context, ownerId string, limit, offset int) ([]*models.Project, error)
 	getProjectByIdFunc func(ctx context.Context, id string) (*models.Project, error)
 	updateProjectFunc  func(ctx context.Context, id string, body io.Reader) (*models.Project, error)
 }
 
-func (m *mockProjectService) CreateProject(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
+func (m *mockProjectService) CreateProject(ctx context.Context, body io.Reader) (*models.ProjectCreateResponse, error) {
 	return m.createProjectFunc(ctx, body)
 }
 func (m *mockProjectService) GetProjects(ctx context.Context, ownerId string, limit, offset int) ([]*models.Project, error) {
@@ -54,10 +54,10 @@ func TestProjectHandler_Handle(t *testing.T) {
 			path:   "/projects",
 			body:   `{"name":"Test Project", "owner_id":"` + ownerID.String() + `"}`,
 			mockService: &mockProjectService{
-				createProjectFunc: func(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
-					return map[string]interface{}{
-						"id":          projectID.String(),
-						"recorded_at": time.Now(),
+				createProjectFunc: func(ctx context.Context, body io.Reader) (*models.ProjectCreateResponse, error) {
+					return &models.ProjectCreateResponse{
+						ID:         projectID.String(),
+						RecordedAt: time.Now(),
 					}, nil
 				},
 			},
@@ -104,19 +104,19 @@ func TestProjectHandler_Handle(t *testing.T) {
 			path:   "/projects",
 			body:   `{"name":"", "owner_id":"` + ownerID.String() + `"}`,
 			mockService: &mockProjectService{
-				createProjectFunc: func(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
+				createProjectFunc: func(ctx context.Context, body io.Reader) (*models.ProjectCreateResponse, error) {
 					return nil, errors.New("name of the project is required")
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid project data","status":400,"detail":"name of the project is required","instance":"/projects"}`,		},
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid project data","status":400,"detail":"name of the project is required","instance":"/projects"}`},
 		{
 			name:   "POST /projects - invalid UUID",
 			method: http.MethodPost,
 			path:   "/projects",
 			body:   `{"name":"Test", "owner_id":"invalid-uuid"}`,
 			mockService: &mockProjectService{
-				createProjectFunc: func(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
+				createProjectFunc: func(ctx context.Context, body io.Reader) (*models.ProjectCreateResponse, error) {
 					return nil, errors.New("Invalid owner_id")
 				},
 			},
@@ -129,7 +129,7 @@ func TestProjectHandler_Handle(t *testing.T) {
 			path:   "/projects",
 			body:   `{"name":"test","owner_id":"` + ownerID.String() + `","extra":"value"}`,
 			mockService: &mockProjectService{
-				createProjectFunc: func(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
+				createProjectFunc: func(ctx context.Context, body io.Reader) (*models.ProjectCreateResponse, error) {
 					return nil, errors.New("Invalid JSON or payload too large")
 				},
 			},

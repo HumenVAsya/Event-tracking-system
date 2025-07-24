@@ -15,7 +15,7 @@ import (
 )
 
 type ProjectService interface {
-	CreateProject(ctx context.Context, body io.Reader) (map[string]interface{}, error)
+	CreateProject(ctx context.Context, body io.Reader) (*models.ProjectCreateResponse, error)
 	GetProjects(ctx context.Context, ownerId string, limit, offset int) ([]*models.Project, error)
 	GetProjectById(ctx context.Context, id string) (*models.Project, error)
 	UpdateProject(ctx context.Context, id string, body io.Reader) (*models.Project, error)
@@ -29,7 +29,7 @@ func NewProjectService(repo repositories.ProjectRepository) ProjectService {
 	return &projectService{projectRepo: repo}
 }
 
-func (s *projectService) CreateProject(ctx context.Context, body io.Reader) (map[string]interface{}, error) {
+func (s *projectService) CreateProject(ctx context.Context, body io.Reader) (*models.ProjectCreateResponse, error) {
 	var req models.ProjectInput
 	decoder := json.NewDecoder(body)
 	decoder.DisallowUnknownFields()
@@ -53,9 +53,9 @@ func (s *projectService) CreateProject(ctx context.Context, body io.Reader) (map
 	if err := s.projectRepo.Insert(ctx, &proj); err != nil {
 		return nil, errors.New("failed to create the project")
 	}
-	return map[string]interface{}{
-		"id":          proj.ID.String(),
-		"recorded_at": time.Now(),
+	return &models.ProjectCreateResponse{
+		ID:         proj.ID.String(),
+		RecordedAt: proj.CreatedAt,
 	}, nil
 }
 
