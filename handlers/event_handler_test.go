@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/utils"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -264,15 +265,6 @@ func jsonEqual(a, b interface{}) bool {
 	return bytes.Equal(aBytes, bBytes)
 }
 
-
-type ErrorResponse struct {
-	Type     string `json:"type"`
-	Title    string `json:"title"`
-	Status   int    `json:"status"`
-	Detail   string `json:"detail"`
-	Instance string `json:"instance"`
-}
-
 func TestEventHandler_CreateEvent_PayloadSizeLimit(t *testing.T) {
 	uuid := "eaf78ee5-acbf-4170-85bb-8d1995bb455a"
 
@@ -293,7 +285,7 @@ func TestEventHandler_CreateEvent_PayloadSizeLimit(t *testing.T) {
 		t.Errorf("Expected status %d, got %d", http.StatusBadRequest, rr.Code)
 	}
 
-	var response ErrorResponse
+	var response utils.ErrorResponse
 	if err := json.Unmarshal(rr.Body.Bytes(), &response); err != nil {
 		t.Fatalf("Failed to unmarshal response: %v", err)
 	}
@@ -321,7 +313,7 @@ func TestEventHandler_CreateEvent_UnknownFields(t *testing.T) {
 		t.Errorf("Expected status %d, got %d", http.StatusBadRequest, rr.Code)
 	}
 
-	var response ErrorResponse
+	var response utils.ErrorResponse
 	if err := json.Unmarshal(rr.Body.Bytes(), &response); err != nil {
 		t.Fatalf("Failed to unmarshal response: %v", err)
 	}
