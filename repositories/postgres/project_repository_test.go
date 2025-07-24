@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/postgres"
 	"testing"
 	"time"
 
@@ -11,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/utils"
 )
 
 type MockLogger struct{}
@@ -53,7 +53,7 @@ func TestGetByOwnerId(t *testing.T) {
 	repo := NewPostgresProjectRepository(db, &MockLogger{})
 	ownerID := uuid.New()
 
-	pagination := &utils.Pagination{Limit: 10, Offset: 0}
+	pagination := &postgres.Pagination{Limit: 10, Offset: 0}
 	createdAt := time.Now()
 	updatedAt := time.Now()
 
@@ -77,7 +77,7 @@ func TestGetAll(t *testing.T) {
 	defer dbCloseWithCheck(db)
 
 	repo := NewPostgresProjectRepository(db, &MockLogger{})
-	pagination := &utils.Pagination{Limit: 5, Offset: 0}
+	pagination := &postgres.Pagination{Limit: 5, Offset: 0}
 	ownerID := uuid.New()
 	createdAt := time.Now()
 	updatedAt := time.Now()

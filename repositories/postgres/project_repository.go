@@ -6,24 +6,24 @@ import (
 	"log"
 
 	"github.com/google/uuid"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/postgres"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/utils"
 )
 
 type PostgresProjectRepository struct {
-	db *sql.DB
+	db     *sql.DB
 	logger logger.Interface
 }
 
 func NewPostgresProjectRepository(db *sql.DB, l logger.Interface) *PostgresProjectRepository {
 	return &PostgresProjectRepository{
-		db: db,
+		db:     db,
 		logger: l,
 	}
 }
 
-func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uuid.UUID, p *utils.Pagination) ([]*models.Project, error) {
+func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uuid.UUID, p *postgres.Pagination) ([]*models.Project, error) {
 	query := `
 		SELECT id, owner_id, name, description, created_at, updated_at
 		FROM projects
@@ -99,7 +99,7 @@ func (r *PostgresProjectRepository) Update(ctx context.Context, projectId uuid.U
 	return nil
 }
 
-func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *utils.Pagination) ([]*models.Project, error) {
+func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *postgres.Pagination) ([]*models.Project, error) {
 	query := `
 		SELECT id, owner_id, name, description, created_at, updated_at
 		FROM projects

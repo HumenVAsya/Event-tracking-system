@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/postgres"
 	"io"
 	"strings"
 	"time"
@@ -11,7 +12,6 @@ import (
 	"github.com/google/uuid"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/utils"
 )
 
 type ProjectService interface {
@@ -70,7 +70,7 @@ func (s *projectService) GetProjects(ctx context.Context, ownerId string, limit,
 	if offset < 0 || offset > 1000 {
 		offset = defaultOffset
 	}
-	pag := &utils.Pagination{Limit: limit, Offset: offset}
+	pag := &postgres.Pagination{Limit: limit, Offset: offset}
 	if ownerId != "" {
 		uuidVal, err := uuid.Parse(ownerId)
 		if err != nil {
