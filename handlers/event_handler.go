@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 	"net/http"
 	"strings"
 
@@ -40,7 +41,7 @@ func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
-	const maxPayloadSize = 1 << 20
+	const maxPayloadSize = constants.MaxPayloadSize
 	r.Body = http.MaxBytesReader(w, r.Body, maxPayloadSize)
 
 	var req models.CreateEventRequest
