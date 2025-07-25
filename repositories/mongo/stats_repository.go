@@ -63,7 +63,6 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectID string, startTime, endTime *time.Time, eventName string) ([]models.Event, error) {
 	filter := bson.M{"project_id": projectID}
 
-	// Додати фільтр по часу
 	if startTime != nil || endTime != nil {
 		timeFilter := bson.M{}
 		if startTime != nil {

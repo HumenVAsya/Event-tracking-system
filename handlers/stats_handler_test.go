@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
+	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 )
 
 type mockStatsService struct {
@@ -29,7 +29,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 	projectID := uuid.New().String()
 	startTime := time.Now().Add(-24 * time.Hour).Format(time.RFC3339)
 	endTime := time.Now().Format(time.RFC3339)
-	
+
 	startTimeEncoded := url.QueryEscape(startTime)
 	endTimeEncoded := url.QueryEscape(endTime)
 
@@ -61,9 +61,9 @@ func TestStatsHandler_Handle(t *testing.T) {
 			path:   "/stats?project_id=" + projectID + "&start_time=" + startTimeEncoded + "&end_time=" + endTimeEncoded + "&event_name=click&group_by=event_type&limit=50&offset=10",
 			mockService: &mockStatsService{
 				getStatsFunc: func(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
-					t.Logf("Received request: ProjectID=%s, StartTime=%v, EndTime=%v, EventName=%s, GroupBy=%s, Limit=%d, Offset=%d", 
+					t.Logf("Received request: ProjectID=%s, StartTime=%v, EndTime=%v, EventName=%s, GroupBy=%s, Limit=%d, Offset=%d",
 						req.ProjectID, req.StartTime, req.EndTime, req.EventName, req.GroupBy, req.Limit, req.Offset)
-					
+
 					period1, _ := time.Parse(time.RFC3339, "2025-07-21T10:00:00Z")
 					period2, _ := time.Parse(time.RFC3339, "2025-07-21T11:00:00Z")
 					return &models.StatsResponse{
@@ -166,7 +166,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 			path:   "/stats?project_id=" + projectID,
 			mockService: &mockStatsService{
 				getStatsFunc: func(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
-					return nil, services.ErrProjectNotFound
+					return nil, errorResponse.ErrProjectNotFound
 				},
 			},
 			expectedStatus: http.StatusNotFound,
@@ -178,7 +178,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 			path:   "/stats?project_id=" + projectID,
 			mockService: &mockStatsService{
 				getStatsFunc: func(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
-					return nil, services.ErrInvalidProjectID
+					return nil, errorResponse.ErrInvalidProjectID
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -236,7 +236,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 
 			req := httptest.NewRequest(tt.method, tt.path, nil)
 			rr := httptest.NewRecorder()
-			
+
 			handler.Handle(rr, req)
 
 			if rr.Code != tt.expectedStatus {

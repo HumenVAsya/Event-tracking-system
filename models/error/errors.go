@@ -9,4 +9,6 @@ var (
 	ErrTooManyProperties = errors.New("properties must contain no more than 100 fields")
 	ErrEventNotFound     = errors.New("event not found")
 	ErrNoDocuments       = errors.New("resource not found")
+	ErrProjectNotFound   = errors.New("project not found")
+	ErrInvalidProjectID  = errors.New("invalid project ID format")
 )

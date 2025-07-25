@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	errorModel "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
@@ -84,10 +85,10 @@ func (h *StatsHandler) GetStats(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	response, err := h.statsService.GetStats(ctx, statsReq)
 	if err != nil {
-		switch err {
-		case services.ErrProjectNotFound:
+		switch {
+		case errors.Is(err, errorModel.ErrProjectNotFound):
 			errorModel.WriteError(w, r, http.StatusNotFound, "Not Found", "Project not found")
-		case services.ErrInvalidProjectID:
+		case errors.Is(err, errorModel.ErrInvalidProjectID):
 			errorModel.WriteError(w, r, http.StatusBadRequest, "Bad Request", "Invalid project_id format")
 		default:
 			errorModel.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to fetch stats")

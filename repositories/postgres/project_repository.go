@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"log"
 
 	"github.com/google/uuid"
@@ -177,7 +178,7 @@ func (r *PostgresProjectRepository) GetByID(ctx context.Context, projectId uuid.
 		&p.UpdatedAt,
 	); err != nil {
 		r.logger.Warn("project not found", "projectID", projectId, "error", err)
-		return nil, err
+		return nil, errorResponse.ErrProjectNotFound
 	}
 	if description.Valid {
 		p.Description = &description.String

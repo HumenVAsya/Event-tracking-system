@@ -2,16 +2,11 @@ package services
 
 import (
 	"context"
-	"errors"
+	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"time"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
-)
-
-var (
-	ErrProjectNotFound  = errors.New("project not found")
-	ErrInvalidProjectID = errors.New("invalid project ID format")
 )
 
 type StatsService interface {
@@ -30,7 +25,7 @@ func NewStatsService(repo mongoRepo.StatsRepository) StatsService {
 
 func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
 	if req.ProjectID == "" {
-		return nil, ErrInvalidProjectID
+		return nil, errorResponse.ErrInvalidProjectID
 	}
 
 	// Get events based on filters
