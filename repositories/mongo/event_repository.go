@@ -33,7 +33,7 @@ type mongoEventRepo struct {
 
 func NewMongoEventRepository(MDB *mongo.Database, l logger.Interface) EventRepository {
 	return &mongoEventRepo{
-		collection: MDB.Collection("events"),
+		collection: MDB.Collection(eventsCollectionName),
 		logger:     l,
 	}
 }
