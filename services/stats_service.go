@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
+	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 )
 
 var (
@@ -34,7 +34,7 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 	}
 
 	// Get events based on filters
-	var events []*models.Event
+	var events []models.Event
 	var err error
 
 	if req.StartTime != nil || req.EndTime != nil || req.EventName != "" {
@@ -85,7 +85,7 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 	}, nil
 }
 
-func (s *statsService) processEventsToStats(events []*models.Event, req *models.GetStatsRequest) []models.StatsEntry {
+func (s *statsService) processEventsToStats(events []models.Event, req *models.GetStatsRequest) []models.StatsEntry {
 	if req.GroupBy == "" {
 		if len(events) == 0 {
 			return []models.StatsEntry{}

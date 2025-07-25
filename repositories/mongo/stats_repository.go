@@ -11,8 +11,8 @@ import (
 )
 
 type StatsRepository interface {
-	GetEventsByProjectID(ctx context.Context, projectID string) ([]*models.Event, error)
-	GetEventsWithFilters(ctx context.Context, projectID string, startTime, endTime *time.Time, eventName string) ([]*models.Event, error)
+	GetEventsByProjectID(ctx context.Context, projectID string) ([]models.Event, error)
+	GetEventsWithFilters(ctx context.Context, projectID string, startTime, endTime *time.Time, eventName string) ([]models.Event, error)
 }
 
 type mongoEventStatsRepo struct {
@@ -27,7 +27,7 @@ func NewMongoEventStatsRepository(MDB *mongo.Database, l logger.Interface) Stats
 	}
 }
 
-func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectID string) ([]*models.Event, error) {
+func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectID string) ([]models.Event, error) {
 	filter := bson.M{"project_id": projectID}
 
 	cursor, err := r.collection.Find(ctx, filter)
@@ -41,7 +41,7 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 		}
 	}()
 
-	var events []*models.Event
+	var events []models.Event
 	for cursor.Next(ctx) {
 		var evt models.Event
 		if err := cursor.Decode(&evt); err != nil {
@@ -49,7 +49,7 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 			return nil, err
 		}
 
-		events = append(events, &evt)
+		events = append(events, evt)
 	}
 
 	if err := cursor.Err(); err != nil {
@@ -60,7 +60,7 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 	return events, nil
 }
 
-func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectID string, startTime, endTime *time.Time, eventName string) ([]*models.Event, error) {
+func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectID string, startTime, endTime *time.Time, eventName string) ([]models.Event, error) {
 	filter := bson.M{"project_id": projectID}
 
 	// Додати фільтр по часу
@@ -90,14 +90,14 @@ func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectI
 		}
 	}()
 
-	var events []*models.Event
+	var events []models.Event
 	for cursor.Next(ctx) {
 		var evt models.Event
 		if err := cursor.Decode(&evt); err != nil {
 			r.logger.Error("failed to decode event", "error", err)
 			return nil, err
 		}
-		events = append(events, &evt)
+		events = append(events, evt)
 	}
 
 	if err := cursor.Err(); err != nil {
