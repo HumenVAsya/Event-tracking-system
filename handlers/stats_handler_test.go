@@ -202,7 +202,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 			path:           "/stats?project_id=" + projectID,
 			mockService:    &mockStatsService{},
 			expectedStatus: http.StatusMethodNotAllowed,
-			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method not allowed","status":405,"detail":"Only GET /stats is supported","instance":"/stats"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method Not Allowed","status":405,"detail":"Only GET /stats is supported","instance":"/stats"}`,
 		},
 		{
 			name:           "PUT /stats - method not allowed",
@@ -210,7 +210,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 			path:           "/stats?project_id=" + projectID,
 			mockService:    &mockStatsService{},
 			expectedStatus: http.StatusMethodNotAllowed,
-			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method not allowed","status":405,"detail":"Only GET /stats is supported","instance":"/stats"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method Not Allowed","status":405,"detail":"Only GET /stats is supported","instance":"/stats"}`,
 		},
 		{
 			name:           "DELETE /stats - method not allowed",
@@ -218,7 +218,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 			path:           "/stats?project_id=" + projectID,
 			mockService:    &mockStatsService{},
 			expectedStatus: http.StatusMethodNotAllowed,
-			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method not allowed","status":405,"detail":"Only GET /stats is supported","instance":"/stats"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method Not Allowed","status":405,"detail":"Only GET /stats is supported","instance":"/stats"}`,
 		},
 		{
 			name:           "GET /stats/something - invalid path",
@@ -226,7 +226,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 			path:           "/stats/something",
 			mockService:    &mockStatsService{},
 			expectedStatus: http.StatusMethodNotAllowed,
-			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method not allowed","status":405,"detail":"Only GET /stats is supported","instance":"/stats/something"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method Not Allowed","status":405,"detail":"Only GET /stats is supported","instance":"/stats/something"}`,
 		},
 	}
 

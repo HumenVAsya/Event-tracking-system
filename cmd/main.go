@@ -31,7 +31,7 @@ func main() {
 	mdb := mongoClient.Database(cfg.MongoDB.DatabaseName)
 
 	// Postgres setup
-	db, err := sql.Open("postgres", cfg.Postgres.ConnString)
+	db, err := sql.Open(constants.Postgres, cfg.Postgres.ConnString)
 	if err != nil {
 		appLogger.Error("Failed to connect to PostgreSQL", "error", err)
 	}

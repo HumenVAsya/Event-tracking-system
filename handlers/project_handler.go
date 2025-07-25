@@ -54,7 +54,7 @@ func (h *ProjectHandler) CreateProject(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		errorModel.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		errorModel.WriteError(w, r, http.StatusInternalServerError, constants.InternalServerError, "Failed to encode response")
 		return
 	}
 }
@@ -74,7 +74,7 @@ func (h *ProjectHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(projects); err != nil {
-		errorModel.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		errorModel.WriteError(w, r, http.StatusInternalServerError, constants.InvalidRequestError, "Failed to encode response")
 		return
 	}
 }
@@ -91,7 +91,7 @@ func (h *ProjectHandler) GetProjectById(w http.ResponseWriter, r *http.Request) 
 
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(project); err != nil {
-		errorModel.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		errorModel.WriteError(w, r, http.StatusInternalServerError, constants.InternalServerError, "Failed to encode response")
 		return
 	}
 }
@@ -108,7 +108,7 @@ func (h *ProjectHandler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(project); err != nil {
-		errorModel.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
+		errorModel.WriteError(w, r, http.StatusInternalServerError, constants.InternalServerError, "Failed to encode response")
 		return
 	}
 }
