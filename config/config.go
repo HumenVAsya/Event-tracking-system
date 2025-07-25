@@ -1,6 +1,7 @@
 package config
 
 import (
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 	"log"
 	"os"
 	"time"
@@ -8,18 +9,12 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const (
-	EnvLocal      = "local"
-	EnvDev        = "dev"
-	EnvProduction = "prod"
-)
-
 type Config struct {
-	Env         string
-	HTTPServer  HTTPServer
-	Logger      Logger
-	Postgres    Postgres
-	MongoDB     MongoDB
+	Env        string
+	HTTPServer HTTPServer
+	Logger     Logger
+	Postgres   Postgres
+	MongoDB    MongoDB
 }
 
 type HTTPServer struct {
@@ -47,9 +42,9 @@ func MustLoad() *Config {
 	}
 
 	cfg := &Config{
-		Env:         getEnv("ENV", "local"),
+		Env: getEnv("ENV", "local"),
 		HTTPServer: HTTPServer{
-			Address: getEnv("SERVER_ADDRESS", ":3000"),
+			Address: getEnv("SERVER_ADDRESS", constants.ServerPort),
 		},
 		Logger: Logger{
 			Level: getEnv("LOG_LEVEL", "info"),
