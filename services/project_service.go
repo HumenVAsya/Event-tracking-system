@@ -18,7 +18,7 @@ import (
 )
 
 type ProjectService interface {
-	CreateProject(ctx context.Context, body io.Reader) (*dto.ProjectCreateResponse, error)
+	CreateProject(ctx context.Context, req dto.ProjectRequest) (*dto.ProjectCreateResponse, error)
 	GetProjects(ctx context.Context, ownerId string, limit, offset int) ([]*dto.ProjectResponse, error)
 	GetProjectById(ctx context.Context, id string) (*dto.ProjectResponse, error)
 	UpdateProject(ctx context.Context, id string, body io.Reader) (*dto.ProjectResponse, error)
@@ -32,33 +32,17 @@ func NewProjectService(repo postgresRepo.ProjectRepository) ProjectService {
 	return &projectService{projectRepo: repo}
 }
 
-func (s *projectService) CreateProject(ctx context.Context, body io.Reader) (*dto.ProjectCreateResponse, error) {
-	var req dto.ProjectRequest
-	decoder := json.NewDecoder(body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&req); err != nil {
-		return nil, errors.New("invalid JSON or payload too large")
-	}
-	if req.OwnerID == uuid.Nil {
-		return nil, errors.New("invalid owner_id")
-	}
-	if strings.TrimSpace(req.Name) == "" {
-		return nil, errors.New("name of the project is required")
-	}
-	proj := domain.Project{
-		ID:          uuid.New(),
-		OwnerID:     req.OwnerID,
-		Name:        req.Name,
-		Description: req.Description,
-		CreatedAt:   time.Now(),
-		UpdatedAt:   time.Now(),
-	}
+func (s *projectService) CreateProject(ctx context.Context, req dto.ProjectRequest) (*dto.ProjectCreateResponse, error) {
+	proj := mappers.MapProjectRequestToDomainProject(&req)
 
-	if err := s.projectRepo.Insert(ctx, &proj); err != nil {
+	proj.ID = uuid.New()
+	proj.CreatedAt = time.Now()
+
+	if err := s.projectRepo.Insert(ctx, proj); err != nil {
 		return nil, errors.New("failed to create the project")
 	}
 
-	response := mappers.MapDomainProjectToProjectCreateResponse(&proj)
+	response := mappers.MapDomainProjectToProjectCreateResponse(proj)
 	return response, nil
 }
 

@@ -16,14 +16,14 @@ import (
 )
 
 type mockProjectService struct {
-	createProjectFunc  func(ctx context.Context, body io.Reader) (*dto.ProjectCreateResponse, error)
+	createProjectFunc  func(ctx context.Context, req dto.ProjectRequest) (*dto.ProjectCreateResponse, error)
 	getProjectsFunc    func(ctx context.Context, ownerId string, limit, offset int) ([]*dto.ProjectResponse, error)
 	getProjectByIdFunc func(ctx context.Context, id string) (*dto.ProjectResponse, error)
 	updateProjectFunc  func(ctx context.Context, id string, body io.Reader) (*dto.ProjectResponse, error)
 }
 
-func (m *mockProjectService) CreateProject(ctx context.Context, body io.Reader) (*dto.ProjectCreateResponse, error) {
-	return m.createProjectFunc(ctx, body)
+func (m *mockProjectService) CreateProject(ctx context.Context, req dto.ProjectRequest) (*dto.ProjectCreateResponse, error) {
+	return m.createProjectFunc(ctx, req)
 }
 func (m *mockProjectService) GetProjects(ctx context.Context, ownerId string, limit, offset int) ([]*dto.ProjectResponse, error) {
 	return m.getProjectsFunc(ctx, ownerId, limit, offset)
@@ -54,7 +54,7 @@ func TestProjectHandler_Handle(t *testing.T) {
 			path:   "/projects",
 			body:   `{"name":"Test Project", "owner_id":"` + ownerID.String() + `"}`,
 			mockService: &mockProjectService{
-				createProjectFunc: func(ctx context.Context, body io.Reader) (*dto.ProjectCreateResponse, error) {
+				createProjectFunc: func(ctx context.Context, req dto.ProjectRequest) (*dto.ProjectCreateResponse, error) {
 					return &dto.ProjectCreateResponse{
 						ID:         projectID.String(),
 						RecordedAt: time.Now(),
@@ -104,24 +104,24 @@ func TestProjectHandler_Handle(t *testing.T) {
 			path:   "/projects",
 			body:   `{"name":"", "owner_id":"` + ownerID.String() + `"}`,
 			mockService: &mockProjectService{
-				createProjectFunc: func(ctx context.Context, body io.Reader) (*dto.ProjectCreateResponse, error) {
+				createProjectFunc: func(ctx context.Context, req dto.ProjectRequest) (*dto.ProjectCreateResponse, error) {
 					return nil, errors.New("name of the project is required")
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid project data","status":400,"detail":"name of the project is required","instance":"/projects"}`},
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid project name","status":400,"detail":"Project name is required","instance":"/projects"}`},
 		{
 			name:   "POST /projects - invalid UUID",
 			method: http.MethodPost,
 			path:   "/projects",
 			body:   `{"name":"Test", "owner_id":"invalid-uuid"}`,
 			mockService: &mockProjectService{
-				createProjectFunc: func(ctx context.Context, body io.Reader) (*dto.ProjectCreateResponse, error) {
+				createProjectFunc: func(ctx context.Context, req dto.ProjectRequest) (*dto.ProjectCreateResponse, error) {
 					return nil, errors.New("Invalid owner_id")
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid project data","status":400,"detail":"Invalid owner_id","instance":"/projects"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid JSON or payload too large","status":400,"detail":"invalid UUID length: 12","instance":"/projects"}`,
 		},
 		{
 			name:   "POST /projects - unknown fields",
@@ -129,12 +129,12 @@ func TestProjectHandler_Handle(t *testing.T) {
 			path:   "/projects",
 			body:   `{"name":"test","owner_id":"` + ownerID.String() + `","extra":"value"}`,
 			mockService: &mockProjectService{
-				createProjectFunc: func(ctx context.Context, body io.Reader) (*dto.ProjectCreateResponse, error) {
+				createProjectFunc: func(ctx context.Context, req dto.ProjectRequest) (*dto.ProjectCreateResponse, error) {
 					return nil, errors.New("Invalid JSON or payload too large")
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid project data","status":400,"detail":"Invalid JSON or payload too large","instance":"/projects"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Invalid JSON or payload too large","status":400,"detail":"json: unknown field \"extra\"","instance":"/projects"}`,
 		},
 		{
 			name:   "PUT /projects - invalid ID",

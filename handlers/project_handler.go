@@ -2,11 +2,14 @@ package handlers
 
 import (
 	"encoding/json"
+	"github.com/google/uuid"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 	errorModel "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 )
@@ -23,7 +26,26 @@ func (h *ProjectHandler) CreateProject(w http.ResponseWriter, r *http.Request) {
 	const maxPayloadSize = constants.MaxPayloadSize
 	r.Body = http.MaxBytesReader(w, r.Body, maxPayloadSize)
 
-	response, err := h.service.CreateProject(r.Context(), r.Body)
+	var req dto.ProjectRequest
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&req); err != nil {
+		log.Printf("Decode error: %v", err)
+		errorModel.WriteError(w, r, http.StatusBadRequest, "Invalid JSON or payload too large", err.Error())
+		return
+	}
+	if req.OwnerID == uuid.Nil {
+		log.Println("Owner ID cannot be empty")
+		errorModel.WriteError(w, r, http.StatusBadRequest, "Invalid owner_id", "Owner ID cannot be empty")
+		return
+	}
+	if strings.TrimSpace(req.Name) == "" {
+		log.Println("Project name is required")
+		errorModel.WriteError(w, r, http.StatusBadRequest, "Invalid project name", "Project name is required")
+		return
+	}
+
+	response, err := h.service.CreateProject(r.Context(), req)
 	if err != nil {
 		log.Printf("Create error: %v", err)
 		errorModel.WriteError(w, r, http.StatusBadRequest, "Invalid project data", err.Error())
