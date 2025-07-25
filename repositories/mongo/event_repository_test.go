@@ -2,6 +2,7 @@ package mongo
 
 import (
 	"context"
+	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -123,7 +124,7 @@ func TestDeleteNotFound(t *testing.T) {
 	err := repo.Delete(ctx, validID)
 
 	assert.Error(t, err)
-	assert.Equal(t, mongo.ErrNoDocuments, err)
+	assert.Equal(t, errorResponse.ErrNoDocuments, err)
 	mockCol.AssertExpectations(t)
 }
 
