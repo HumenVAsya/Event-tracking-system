@@ -16,7 +16,6 @@ const (
 
 type Config struct {
 	Env         string
-	StoragePath string
 	HTTPServer  HTTPServer
 	Logger      Logger
 	Postgres    Postgres
@@ -49,7 +48,6 @@ func MustLoad() *Config {
 
 	cfg := &Config{
 		Env:         getEnv("ENV", "local"),
-		StoragePath: getEnv("STORAGE_PATH", "./storage"),
 		HTTPServer: HTTPServer{
 			Address: getEnv("SERVER_ADDRESS", ":3000"),
 		},
