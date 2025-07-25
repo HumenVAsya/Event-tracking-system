@@ -91,7 +91,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:   `{"event_name":"","project_id" :"` + uuid + `"}`,
 			mockService: &mockEventService{
 				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
-					return nil, models.ErrEventNameRequired
+					return nil, errorModel.ErrEventNameRequired
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -104,7 +104,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:   `{"event_name":"test_event","project_id":"` + uuid + `"}`,
 			mockService: &mockEventService{
 				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
-					return nil, models.ErrTimestampInFuture
+					return nil, errorModel.ErrTimestampInFuture
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -117,7 +117,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:   `{"event_name":"test_event","project_id":"` + uuid + `"}`,
 			mockService: &mockEventService{
 				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
-					return nil, models.ErrTimestampTooOld
+					return nil, errorModel.ErrTimestampTooOld
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -130,7 +130,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:   `{"event_name":"test_event","project_id":"` + uuid + `"}`,
 			mockService: &mockEventService{
 				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
-					return nil, models.ErrTooManyProperties
+					return nil, errorModel.ErrTooManyProperties
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -179,7 +179,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:   "",
 			mockService: &mockEventService{
 				deleteEventFunc: func(ctx context.Context, id string) error {
-					return models.ErrEventNotFound
+					return errorModel.ErrEventNotFound
 				},
 			},
 			expectedStatus: http.StatusNotFound,

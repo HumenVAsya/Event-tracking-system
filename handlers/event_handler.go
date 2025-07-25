@@ -74,7 +74,7 @@ func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 	err := h.eventService.DeleteEvent(ctx, id)
 	if err != nil {
 		switch err {
-		case models.ErrEventNotFound:
+		case errorModel.ErrEventNotFound:
 			errorModel.WriteError(w, r, http.StatusNotFound, "Not Found", "Event not found")
 		default:
 			errorModel.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to delete event")
@@ -94,13 +94,13 @@ func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	switch err {
-	case models.ErrEventNameRequired:
+	case errorModel.ErrEventNameRequired:
 		errorModel.WriteError(w, r, http.StatusBadRequest, "Validation Error", "event_name is required")
-	case models.ErrTimestampInFuture:
+	case errorModel.ErrTimestampInFuture:
 		errorModel.WriteError(w, r, http.StatusBadRequest, "Validation Error", "timestamp cannot be in the future")
-	case models.ErrTimestampTooOld:
+	case errorModel.ErrTimestampTooOld:
 		errorModel.WriteError(w, r, http.StatusBadRequest, "Validation Error", "timestamp is too far in the past")
-	case models.ErrTooManyProperties:
+	case errorModel.ErrTooManyProperties:
 		errorModel.WriteError(w, r, http.StatusBadRequest, "Validation Error", "properties must contain no more than 100 fields")
 	default:
 		errorModel.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to insert event")

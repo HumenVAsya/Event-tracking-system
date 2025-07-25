@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	error2 "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"log"
 	"strings"
 	"time"
@@ -31,7 +32,7 @@ func NewEventService(eventRepo repositories.EventRepository) EventService {
 func (s *eventService) CreateEvent(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
 
 	if strings.TrimSpace(req.Name) == "" {
-		return nil, models.ErrEventNameRequired
+		return nil, error2.ErrEventNameRequired
 	}
 
 	if req.Timestamp.IsZero() {
@@ -39,15 +40,15 @@ func (s *eventService) CreateEvent(ctx context.Context, req *models.CreateEventR
 	} else {
 		now := time.Now()
 		if req.Timestamp.After(now.Add(5 * time.Minute)) {
-			return nil, models.ErrTimestampInFuture
+			return nil, error2.ErrTimestampInFuture
 		}
 		if req.Timestamp.Before(now.AddDate(-10, 0, 0)) {
-			return nil, models.ErrTimestampTooOld
+			return nil, error2.ErrTimestampTooOld
 		}
 	}
 
 	if len(req.Properties) > 100 {
-		return nil, models.ErrTooManyProperties
+		return nil, error2.ErrTooManyProperties
 	}
 
 	evt := &models.Event{
@@ -87,7 +88,7 @@ func (s *eventService) DeleteEvent(ctx context.Context, id string) error {
 	err := s.eventRepo.Delete(ctx, id)
 	if err != nil {
 		if err == mongo.ErrNoDocuments {
-			return models.ErrEventNotFound
+			return error2.ErrEventNotFound
 		}
 		return err
 	}
