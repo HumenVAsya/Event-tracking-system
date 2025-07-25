@@ -1,12 +1,11 @@
-package models
+package dto
 
 import (
-	"time"
-
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"time"
 )
 
-type Event struct {
+type EventResponse struct {
 	ID         bson.ObjectID          `bson:"_id,omitempty" json:"id"`
 	Name       string                 `bson:"event_name"`
 	Timestamp  time.Time              `bson:"timestamp"`
@@ -24,14 +23,4 @@ type CreateEventRequest struct {
 type EventCreateResponse struct {
 	ID         bson.ObjectID `json:"id"`
 	RecordedAt time.Time     `json:"recorded_at"`
-}
-
-func (e *Event) ToResponse() Event {
-	return Event{
-		ID:         e.ID,
-		Name:       e.Name,
-		Timestamp:  e.Timestamp,
-		ProjectId:  e.ProjectId,
-		Properties: e.Properties,
-	}
 }

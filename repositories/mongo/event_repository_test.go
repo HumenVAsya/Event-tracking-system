@@ -2,13 +2,13 @@ package mongo
 
 import (
 	"context"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/domain"
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -50,7 +50,7 @@ func TestInsert(t *testing.T) {
 	mockLog := &MockLogger{}
 	repo := &mongoEventRepo{collection: mockCol, logger: mockLog}
 
-	event := &models.Event{}
+	event := &domain.Event{}
 
 	mockCol.On("InsertOne", mock.Anything, event, mock.Anything).
 		Return(&mongo.InsertOneResult{}, nil)

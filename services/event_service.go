@@ -3,19 +3,19 @@ package services
 import (
 	"context"
 	"errors"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/mappers"
 	"log"
 	"strings"
 	"time"
 
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
-	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type EventService interface {
-	CreateEvent(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error)
-	GetAllEvents(ctx context.Context) ([]models.Event, error)
+	CreateEvent(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error)
+	GetAllEvents(ctx context.Context) ([]dto.EventResponse, error)
 	DeleteEvent(ctx context.Context, id string) error
 }
 
@@ -29,7 +29,7 @@ func NewEventService(eventRepo mongoRepo.EventRepository) EventService {
 	}
 }
 
-func (s *eventService) CreateEvent(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
+func (s *eventService) CreateEvent(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error) {
 
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, errorResponse.ErrEventNameRequired
@@ -51,34 +51,25 @@ func (s *eventService) CreateEvent(ctx context.Context, req *models.CreateEventR
 		return nil, errorResponse.ErrTooManyProperties
 	}
 
-	evt := &models.Event{
-		ID:         bson.NewObjectID(),
-		Name:       req.Name,
-		Timestamp:  req.Timestamp,
-		ProjectId:  req.ProjectId,
-		Properties: req.Properties,
-	}
+	evt := mappers.MapCreateEventRequestToDomain(req)
 
 	if err := s.eventRepo.Insert(ctx, evt); err != nil {
 		return nil, err
 	}
 
-	return &models.EventCreateResponse{
-		ID:         evt.ID,
-		RecordedAt: time.Now(),
-	}, nil
+	return mappers.MapDomainEventToCreateEventResponse(evt), nil
 }
 
-func (s *eventService) GetAllEvents(ctx context.Context) ([]models.Event, error) {
+func (s *eventService) GetAllEvents(ctx context.Context) ([]dto.EventResponse, error) {
 	events, err := s.eventRepo.GetAll(ctx)
 	if err != nil {
 		log.Printf("Error fetching events: %v", err)
 		return nil, err
 	}
 
-	responses := make([]models.Event, len(events))
+	responses := make([]dto.EventResponse, len(events))
 	for i, evt := range events {
-		responses[i] = evt.ToResponse()
+		responses[i] = mappers.MapDomainEventToEventResponse(&evt)
 	}
 
 	return responses, nil

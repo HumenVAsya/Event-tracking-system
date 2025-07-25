@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/postgres"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/domain"
 	"testing"
 	"time"
 
@@ -11,7 +12,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 )
 
 type MockLogger struct{}
@@ -29,7 +29,7 @@ func TestInsert(t *testing.T) {
 
 	repo := NewPostgresProjectRepository(db, &MockLogger{})
 
-	project := &models.Project{
+	project := &domain.Project{
 		ID:        uuid.New(),
 		OwnerID:   uuid.New(),
 		Name:      "Test Project",
@@ -104,7 +104,7 @@ func TestUpdate(t *testing.T) {
 	repo := NewPostgresProjectRepository(db, &MockLogger{})
 
 	projectID := uuid.New()
-	project := &models.Project{
+	project := &domain.Project{
 		Name:        "Updated",
 		Description: nil,
 		UpdatedAt:   time.Now(),

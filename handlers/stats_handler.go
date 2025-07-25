@@ -3,7 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	errorModel "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/utils/helpers"
@@ -72,7 +72,7 @@ func (h *StatsHandler) GetStats(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	statsReq := &models.GetStatsRequest{
+	statsReq := &dto.GetStatsRequest{
 		ProjectID: projectID,
 		StartTime: timeParams.StartTime,
 		EndTime:   timeParams.EndTime,

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	errorModel "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"net/http"
 	"net/http/httptest"
@@ -11,31 +12,30 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type mockEventService struct {
-	createEventFunc  func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error)
-	getAllEventsFunc func(ctx context.Context) ([]models.Event, error)
+	createEventFunc  func(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error)
+	getAllEventsFunc func(ctx context.Context) ([]dto.EventResponse, error)
 	deleteEventFunc  func(ctx context.Context, id string) error
 }
 
-func (m *mockEventService) CreateEvent(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
+func (m *mockEventService) CreateEvent(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error) {
 	if m.createEventFunc != nil {
 		return m.createEventFunc(ctx, req)
 	}
-	return &models.EventCreateResponse{
+	return &dto.EventCreateResponse{
 		ID:         bson.NewObjectID(),
 		RecordedAt: time.Now(),
 	}, nil
 }
 
-func (m *mockEventService) GetAllEvents(ctx context.Context) ([]models.Event, error) {
+func (m *mockEventService) GetAllEvents(ctx context.Context) ([]dto.EventResponse, error) {
 	if m.getAllEventsFunc != nil {
 		return m.getAllEventsFunc(ctx)
 	}
-	return []models.Event{}, nil
+	return []dto.EventResponse{}, nil
 }
 
 func (m *mockEventService) DeleteEvent(ctx context.Context, id string) error {
@@ -90,7 +90,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			path:   "/events",
 			body:   `{"event_name":"","project_id" :"` + uuid + `"}`,
 			mockService: &mockEventService{
-				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
+				createEventFunc: func(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error) {
 					return nil, errorModel.ErrEventNameRequired
 				},
 			},
@@ -103,7 +103,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			path:   "/events",
 			body:   `{"event_name":"test_event","project_id":"` + uuid + `"}`,
 			mockService: &mockEventService{
-				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
+				createEventFunc: func(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error) {
 					return nil, errorModel.ErrTimestampInFuture
 				},
 			},
@@ -116,7 +116,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			path:   "/events",
 			body:   `{"event_name":"test_event","project_id":"` + uuid + `"}`,
 			mockService: &mockEventService{
-				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
+				createEventFunc: func(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error) {
 					return nil, errorModel.ErrTimestampTooOld
 				},
 			},
@@ -129,7 +129,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			path:   "/events",
 			body:   `{"event_name":"test_event","project_id":"` + uuid + `"}`,
 			mockService: &mockEventService{
-				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
+				createEventFunc: func(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error) {
 					return nil, errorModel.ErrTooManyProperties
 				},
 			},
@@ -256,7 +256,7 @@ func TestEventHandler_Handle(t *testing.T) {
 
 			// Special checks for POST /events success case
 			if tt.method == http.MethodPost && tt.path == "/events" && rr.Code == http.StatusCreated {
-				var response models.EventCreateResponse
+				var response dto.EventCreateResponse
 				if err := json.Unmarshal(rr.Body.Bytes(), &response); err != nil {
 					t.Fatalf("Failed to unmarshal response: %v", err)
 				}

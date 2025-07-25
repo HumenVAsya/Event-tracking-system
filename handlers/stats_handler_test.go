@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -11,15 +12,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 )
 
 type mockStatsService struct {
-	getStatsFunc func(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error)
+	getStatsFunc func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error)
 }
 
-func (m *mockStatsService) GetStats(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
+func (m *mockStatsService) GetStats(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
 	return m.getStatsFunc(ctx, req)
 }
 
@@ -46,10 +46,10 @@ func TestStatsHandler_Handle(t *testing.T) {
 			method: http.MethodGet,
 			path:   "/stats?project_id=" + projectID,
 			mockService: &mockStatsService{
-				getStatsFunc: func(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
-					return &models.StatsResponse{
+				getStatsFunc: func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
+					return &dto.StatsResponse{
 						Total:   100,
-						Entries: []models.StatsEntry{},
+						Entries: []dto.StatsEntryResponse{},
 					}, nil
 				},
 			},
@@ -60,15 +60,15 @@ func TestStatsHandler_Handle(t *testing.T) {
 			method: http.MethodGet,
 			path:   "/stats?project_id=" + projectID + "&start_time=" + startTimeEncoded + "&end_time=" + endTimeEncoded + "&event_name=click&group_by=event_type&limit=50&offset=10",
 			mockService: &mockStatsService{
-				getStatsFunc: func(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
+				getStatsFunc: func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
 					t.Logf("Received request: ProjectID=%s, StartTime=%v, EndTime=%v, EventName=%s, GroupBy=%s, Limit=%d, Offset=%d",
 						req.ProjectID, req.StartTime, req.EndTime, req.EventName, req.GroupBy, req.Limit, req.Offset)
 
 					period1, _ := time.Parse(time.RFC3339, "2025-07-21T10:00:00Z")
 					period2, _ := time.Parse(time.RFC3339, "2025-07-21T11:00:00Z")
-					return &models.StatsResponse{
+					return &dto.StatsResponse{
 						Total: 25,
-						Entries: []models.StatsEntry{
+						Entries: []dto.StatsEntryResponse{
 							{ProjectID: projectID, EventName: ptr("click"), Period: period1, Count: 15},
 							{ProjectID: projectID, EventName: ptr("view"), Period: period2, Count: 10},
 						},
@@ -82,12 +82,12 @@ func TestStatsHandler_Handle(t *testing.T) {
 			method: http.MethodGet,
 			path:   "/stats?project_id=" + projectID + "&group_by=date",
 			mockService: &mockStatsService{
-				getStatsFunc: func(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
+				getStatsFunc: func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
 					period1, _ := time.Parse(time.RFC3339, "2025-07-21T00:00:00Z")
 					period2, _ := time.Parse(time.RFC3339, "2025-07-20T00:00:00Z")
-					return &models.StatsResponse{
+					return &dto.StatsResponse{
 						Total: 50,
-						Entries: []models.StatsEntry{
+						Entries: []dto.StatsEntryResponse{
 							{ProjectID: projectID, EventName: ptr("page_view"), Period: period1, Count: 30},
 							{ProjectID: projectID, EventName: ptr("button_click"), Period: period2, Count: 20},
 						},
@@ -165,7 +165,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 			method: http.MethodGet,
 			path:   "/stats?project_id=" + projectID,
 			mockService: &mockStatsService{
-				getStatsFunc: func(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
+				getStatsFunc: func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
 					return nil, errorResponse.ErrProjectNotFound
 				},
 			},
@@ -177,7 +177,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 			method: http.MethodGet,
 			path:   "/stats?project_id=" + projectID,
 			mockService: &mockStatsService{
-				getStatsFunc: func(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
+				getStatsFunc: func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
 					return nil, errorResponse.ErrInvalidProjectID
 				},
 			},
@@ -189,7 +189,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 			method: http.MethodGet,
 			path:   "/stats?project_id=" + projectID,
 			mockService: &mockStatsService{
-				getStatsFunc: func(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
+				getStatsFunc: func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
 					return nil, errors.New("database connection failed")
 				},
 			},

@@ -2,10 +2,11 @@ package mongo
 
 import (
 	"context"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/domain"
 	"log"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -13,8 +14,8 @@ import (
 )
 
 type EventRepository interface {
-	Insert(ctx context.Context, event *models.Event) error
-	GetAll(ctx context.Context) ([]models.Event, error)
+	Insert(ctx context.Context, event *domain.Event) error
+	GetAll(ctx context.Context) ([]domain.Event, error)
 	Delete(ctx context.Context, id string) error
 }
 
@@ -34,12 +35,12 @@ type mongoEventRepo struct {
 
 func NewMongoEventRepository(MDB *mongo.Database, l logger.Interface) EventRepository {
 	return &mongoEventRepo{
-		collection: MDB.Collection(eventsCollectionName),
+		collection: MDB.Collection(constants.EventsCollectionName),
 		logger:     l,
 	}
 }
 
-func (r *mongoEventRepo) Insert(ctx context.Context, event *models.Event) error {
+func (r *mongoEventRepo) Insert(ctx context.Context, event *domain.Event) error {
 	if event.ID.IsZero() {
 		event.ID = bson.NewObjectID()
 	}
@@ -54,7 +55,7 @@ func (r *mongoEventRepo) Insert(ctx context.Context, event *models.Event) error 
 	return err
 }
 
-func (r *mongoEventRepo) GetAll(ctx context.Context) ([]models.Event, error) {
+func (r *mongoEventRepo) GetAll(ctx context.Context) ([]domain.Event, error) {
 	cursor, err := r.collection.Find(ctx, bson.M{})
 	if err != nil {
 		return nil, err
@@ -65,9 +66,9 @@ func (r *mongoEventRepo) GetAll(ctx context.Context) ([]models.Event, error) {
 		}
 	}()
 
-	var events []models.Event
+	var events []domain.Event
 	for cursor.Next(ctx) {
-		var evt models.Event
+		var evt domain.Event
 		if err := cursor.Decode(&evt); err != nil {
 			return nil, err
 		}
