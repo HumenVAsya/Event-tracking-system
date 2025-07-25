@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
+	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories"
 )
 
 var (
@@ -19,10 +19,10 @@ type StatsService interface {
 }
 
 type statsService struct {
-	statsRepo repositories.StatsRepository
+	statsRepo mongoRepo.StatsRepository
 }
 
-func NewStatsService(repo repositories.StatsRepository) StatsService {
+func NewStatsService(repo mongoRepo.StatsRepository) StatsService {
 	return &statsService{
 		statsRepo: repo,
 	}

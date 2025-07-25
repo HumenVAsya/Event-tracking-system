@@ -2,13 +2,13 @@ package services
 
 import (
 	"context"
-	error2 "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"log"
 	"strings"
 	"time"
 
+	error2 "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
+	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
@@ -20,10 +20,10 @@ type EventService interface {
 }
 
 type eventService struct {
-	eventRepo repositories.EventRepository
+	eventRepo mongoRepo.EventRepository
 }
 
-func NewEventService(eventRepo repositories.EventRepository) EventService {
+func NewEventService(eventRepo mongoRepo.EventRepository) EventService {
 	return &eventService{
 		eventRepo: eventRepo,
 	}

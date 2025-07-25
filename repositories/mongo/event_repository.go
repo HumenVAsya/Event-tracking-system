@@ -6,11 +6,16 @@ import (
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
+
+type EventRepository interface {
+	Insert(ctx context.Context, event *models.Event) error
+	GetAll(ctx context.Context) ([]models.Event, error)
+	Delete(ctx context.Context, id string) error
+}
 
 type Collection interface {
 	InsertOne(ctx context.Context, doc interface{},
@@ -26,7 +31,7 @@ type mongoEventRepo struct {
 	logger     logger.Interface
 }
 
-func NewMongoEventRepository(MDB *mongo.Database, l logger.Interface) repositories.EventRepository {
+func NewMongoEventRepository(MDB *mongo.Database, l logger.Interface) EventRepository {
 	return &mongoEventRepo{
 		collection: MDB.Collection("events"),
 		logger:     l,

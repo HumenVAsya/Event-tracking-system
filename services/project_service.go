@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
+	postgresRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
 	"github.com/google/uuid"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories"
 )
 
 type ProjectService interface {
@@ -22,10 +22,10 @@ type ProjectService interface {
 }
 
 type projectService struct {
-	projectRepo repositories.ProjectRepository
+	projectRepo postgresRepo.ProjectRepository
 }
 
-func NewProjectService(repo repositories.ProjectRepository) ProjectService {
+func NewProjectService(repo postgresRepo.ProjectRepository) ProjectService {
 	return &projectService{projectRepo: repo}
 }
 

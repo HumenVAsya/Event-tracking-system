@@ -6,17 +6,21 @@ import (
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
+
+type StatsRepository interface {
+	GetEventsByProjectID(ctx context.Context, projectID string) ([]*models.Event, error)
+	GetEventsWithFilters(ctx context.Context, projectID string, startTime, endTime *time.Time, eventName string) ([]*models.Event, error)
+}
 
 type mongoEventStatsRepo struct {
 	collection *mongo.Collection
 	logger     logger.Interface
 }
 
-func NewMongoEventStatsRepository(MDB *mongo.Database, l logger.Interface) repositories.StatsRepository {
+func NewMongoEventStatsRepository(MDB *mongo.Database, l logger.Interface) StatsRepository {
 	return &mongoEventStatsRepo{
 		collection: MDB.Collection("events"),
 		logger:     l,
