@@ -184,13 +184,15 @@ func TestProjectHandler_Handle(t *testing.T) {
 			default:
 				rr.Header().Set("Content-Type", "application/json")
 				rr.WriteHeader(http.StatusMethodNotAllowed)
-				json.NewEncoder(rr).Encode(map[string]any{
+				if err := json.NewEncoder(rr).Encode(map[string]any{
 					"type":     "https://httpstatuses.com/405",
 					"title":    "Method not allowed",
 					"status":   405,
 					"detail":   "The HTTP method used is not supported for this endpoint",
 					"instance": tt.path,
-				})
+				}); err != nil {
+					t.Fatalf("Failed to encode JSON: %v", err)
+				}
 			}
 
 			if rr.Code != tt.expectedStatus {
