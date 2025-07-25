@@ -1,15 +1,14 @@
 package handlers
 
 import (
+	"encoding/json"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	errorModel "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/utils/helpers"
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
-
-	"encoding/json"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 )
 
 type StatsHandler struct {
@@ -39,25 +38,11 @@ func (h *StatsHandler) GetStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var startTime, endTime *time.Time
-	if startTimeStr := r.URL.Query().Get("start_time"); startTimeStr != "" {
-		if parsed, err := time.Parse(time.RFC3339, startTimeStr); err != nil {
-			errorModel.WriteError(w, r, http.StatusBadRequest, "Bad Request", "invalid start_time format, expected ISO 8601")
-			return
-		} else {
-			startTime = &parsed
-		}
+	timeParams, err := helpers.ParseTimeQueryParams(r)
+	if err != nil {
+		errorModel.WriteError(w, r, http.StatusBadRequest, "Bad Request", err.Error())
+		return
 	}
-
-	if endTimeStr := r.URL.Query().Get("end_time"); endTimeStr != "" {
-		if parsed, err := time.Parse(time.RFC3339, endTimeStr); err != nil {
-			errorModel.WriteError(w, r, http.StatusBadRequest, "Bad Request", "invalid end_time format, expected ISO 8601")
-			return
-		} else {
-			endTime = &parsed
-		}
-	}
-
 	eventName := r.URL.Query().Get("event_name")
 	groupBy := r.URL.Query().Get("group_by")
 
@@ -88,8 +73,8 @@ func (h *StatsHandler) GetStats(w http.ResponseWriter, r *http.Request) {
 
 	statsReq := &models.GetStatsRequest{
 		ProjectID: projectID,
-		StartTime: startTime,
-		EndTime:   endTime,
+		StartTime: timeParams.StartTime,
+		EndTime:   timeParams.EndTime,
 		EventName: eventName,
 		GroupBy:   groupBy,
 		Limit:     limit,
