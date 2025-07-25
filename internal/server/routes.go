@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/handlers"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/middleware"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 )
 
@@ -17,8 +18,10 @@ func NewRouter(eventsService services.EventService, projectService services.Proj
 
 	// Routes
 	// Projects routes
-	mux.Handle("/projects", http.HandlerFunc(projectHandler.Handle))
-	mux.Handle("/projects/", http.HandlerFunc(projectHandler.Handle))
+	mux.HandleFunc("GET /projects", projectHandler.GetProjects)
+	mux.HandleFunc("POST /projects", projectHandler.CreateProject)
+	mux.HandleFunc("GET /projects/{id}", projectHandler.GetProjectById)
+	mux.HandleFunc("PUT /projects/{id}", projectHandler.UpdateProject)
 
 	// Events routes
 	mux.HandleFunc("POST /events", eventHandler.CreateEvent)
@@ -32,5 +35,5 @@ func NewRouter(eventsService services.EventService, projectService services.Proj
 	// 	w.Write([]byte("Users handler"))
 	// }))
 
-	return mux
+	return middleware.NewNotFoundMiddleware(mux)
 }

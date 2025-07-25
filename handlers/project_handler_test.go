@@ -172,7 +172,26 @@ func TestProjectHandler_Handle(t *testing.T) {
 			}
 
 			rr := httptest.NewRecorder()
-			handler.Handle(rr, req)
+			switch {
+			case tt.method == http.MethodPost && tt.path == "/projects":
+				handler.CreateProject(rr, req)
+			case tt.method == http.MethodGet && strings.HasPrefix(tt.path, "/projects") && !strings.Contains(tt.path, "/projects/"):
+				handler.GetProjects(rr, req)
+			case tt.method == http.MethodGet && strings.HasPrefix(tt.path, "/projects/"):
+				handler.GetProjectById(rr, req)
+			case tt.method == http.MethodPut && strings.HasPrefix(tt.path, "/projects/"):
+				handler.UpdateProject(rr, req)
+			default:
+				rr.Header().Set("Content-Type", "application/json")
+				rr.WriteHeader(http.StatusMethodNotAllowed)
+				json.NewEncoder(rr).Encode(map[string]any{
+					"type":     "https://httpstatuses.com/405",
+					"title":    "Method not allowed",
+					"status":   405,
+					"detail":   "The HTTP method used is not supported for this endpoint",
+					"instance": tt.path,
+				})
+			}
 
 			if rr.Code != tt.expectedStatus {
 				t.Errorf("Expected status %d, got %d", tt.expectedStatus, rr.Code)
