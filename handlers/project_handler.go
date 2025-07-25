@@ -7,7 +7,6 @@ import (
 	"log"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 )
@@ -18,36 +17,6 @@ type ProjectHandler struct {
 
 func NewProjectHandler(service services.ProjectService) *ProjectHandler {
 	return &ProjectHandler{service: service}
-}
-
-func (h *ProjectHandler) Handle(w http.ResponseWriter, r *http.Request) {
-	cleanedPath := strings.TrimSuffix(r.URL.Path, "/")
-
-	if cleanedPath == "/projects" {
-		switch r.Method {
-		case http.MethodPost:
-			h.CreateProject(w, r)
-		case http.MethodGet:
-			h.GetProjects(w, r)
-		default:
-			h.methodNotAllowed(w, r)
-		}
-	} else if strings.HasPrefix(cleanedPath, "/projects/") {
-		switch r.Method {
-		case http.MethodGet:
-			h.GetProjectById(w, r)
-		case http.MethodPut:
-			h.UpdateProject(w, r)
-		default:
-			h.methodNotAllowed(w, r)
-		}
-	} else {
-		h.methodNotAllowed(w, r)
-	}
-}
-
-func (h *ProjectHandler) methodNotAllowed(w http.ResponseWriter, r *http.Request) {
-	errorModel.WriteError(w, r, http.StatusMethodNotAllowed, "Method not allowed", "The HTTP method used is not supported for this endpoint")
 }
 
 func (h *ProjectHandler) CreateProject(w http.ResponseWriter, r *http.Request) {
@@ -89,7 +58,7 @@ func (h *ProjectHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ProjectHandler) GetProjectById(w http.ResponseWriter, r *http.Request) {
-	id := strings.TrimPrefix(strings.TrimSuffix(r.URL.Path, "/"), "/projects/")
+	id := r.PathValue("id")
 
 	project, err := h.service.GetProjectById(r.Context(), id)
 	if err != nil {
@@ -106,7 +75,7 @@ func (h *ProjectHandler) GetProjectById(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *ProjectHandler) UpdateProject(w http.ResponseWriter, r *http.Request) {
-	id := strings.TrimPrefix(r.URL.Path, "/projects/")
+	id := r.PathValue("id")
 
 	project, err := h.service.UpdateProject(r.Context(), id, r.Body)
 	if err != nil {
