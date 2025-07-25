@@ -85,7 +85,7 @@ func (s *projectService) GetProjects(ctx context.Context, ownerId string, limit,
 		if err != nil {
 			return nil, errors.New("invalid owner_id")
 		}
-		projects, err = s.projectRepo.GetByOwnerId(ctx, uuidVal, pag)
+		projects, _ = s.projectRepo.GetByOwnerId(ctx, uuidVal, pag)
 	} else {
 		projects, err = s.projectRepo.GetAll(ctx, pag)
 		if err != nil {
