@@ -2,15 +2,17 @@ package services
 
 import (
 	"context"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/mappers"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/domain"
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"time"
 
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 )
 
 type StatsService interface {
-	GetStats(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error)
+	GetStats(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error)
 }
 
 type statsService struct {
@@ -23,13 +25,13 @@ func NewStatsService(repo mongoRepo.StatsRepository) StatsService {
 	}
 }
 
-func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest) (*models.StatsResponse, error) {
+func (s *statsService) GetStats(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
 	if req.ProjectID == "" {
 		return nil, errorResponse.ErrInvalidProjectID
 	}
 
 	// Get events based on filters
-	var events []models.Event
+	var events []domain.Event
 	var err error
 
 	if req.StartTime != nil || req.EndTime != nil || req.EventName != "" {
@@ -44,7 +46,12 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 		return nil, err
 	}
 
-	entries := s.processEventsToStats(events, req)
+	entries := s.processEventsToStats(events, mappers.MapGetStatsRequestToStatsFilters(req))
+
+	statsEntryResponses := make([]dto.StatsEntryResponse, 0, len(entries))
+	for _, entry := range entries {
+		statsEntryResponses = append(statsEntryResponses, *mappers.MapStatsEntryToStatsEntryResponse(&entry))
+	}
 
 	totalCount := 0
 
@@ -53,9 +60,9 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 	}
 
 	if req.GroupBy == "" {
-		return &models.StatsResponse{
+		return &dto.StatsResponse{
 			Total:   totalCount,
-			Entries: entries,
+			Entries: statsEntryResponses,
 		}, nil
 	}
 
@@ -63,9 +70,9 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 
 	start := req.Offset
 	if start >= numEntries {
-		return &models.StatsResponse{
+		return &dto.StatsResponse{
 			Total:   totalCount,
-			Entries: []models.StatsEntry{},
+			Entries: []dto.StatsEntryResponse{},
 		}, nil
 	}
 
@@ -74,16 +81,16 @@ func (s *statsService) GetStats(ctx context.Context, req *models.GetStatsRequest
 		end = numEntries
 	}
 
-	return &models.StatsResponse{
+	return &dto.StatsResponse{
 		Total:   totalCount,
-		Entries: entries[start:end],
+		Entries: statsEntryResponses[start:end],
 	}, nil
 }
 
-func (s *statsService) processEventsToStats(events []models.Event, req *models.GetStatsRequest) []models.StatsEntry {
+func (s *statsService) processEventsToStats(events []domain.Event, req *domain.StatsFilters) []domain.StatsEntry {
 	if req.GroupBy == "" {
 		if len(events) == 0 {
-			return []models.StatsEntry{}
+			return []domain.StatsEntry{}
 		}
 
 		var eventNamePtr *string
@@ -92,7 +99,7 @@ func (s *statsService) processEventsToStats(events []models.Event, req *models.G
 		} else {
 			eventNamePtr = nil
 		}
-		return []models.StatsEntry{
+		return []domain.StatsEntry{
 			{
 				ProjectID: req.ProjectID,
 				EventName: eventNamePtr,
@@ -102,7 +109,7 @@ func (s *statsService) processEventsToStats(events []models.Event, req *models.G
 		}
 	}
 
-	statsMap := make(map[string]*models.StatsEntry)
+	statsMap := make(map[string]*domain.StatsEntry)
 
 	for _, event := range events {
 		var key string
@@ -126,7 +133,7 @@ func (s *statsService) processEventsToStats(events []models.Event, req *models.G
 		if entry, exists := statsMap[key]; exists {
 			entry.Count++
 		} else {
-			statsMap[key] = &models.StatsEntry{
+			statsMap[key] = &domain.StatsEntry{
 				ProjectID: req.ProjectID,
 				EventName: eventName,
 				Period:    period,
@@ -135,7 +142,7 @@ func (s *statsService) processEventsToStats(events []models.Event, req *models.G
 		}
 	}
 
-	entries := make([]models.StatsEntry, 0, len(statsMap))
+	entries := make([]domain.StatsEntry, 0, len(statsMap))
 	for _, entry := range statsMap {
 		entries = append(entries, *entry)
 	}

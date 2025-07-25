@@ -2,17 +2,18 @@ package mongo
 
 import (
 	"context"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/domain"
 	"time"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type StatsRepository interface {
-	GetEventsByProjectID(ctx context.Context, projectID string) ([]models.Event, error)
-	GetEventsWithFilters(ctx context.Context, projectID string, startTime, endTime *time.Time, eventName string) ([]models.Event, error)
+	GetEventsByProjectID(ctx context.Context, projectID string) ([]domain.Event, error)
+	GetEventsWithFilters(ctx context.Context, projectID string, startTime, endTime *time.Time, eventName string) ([]domain.Event, error)
 }
 
 type mongoEventStatsRepo struct {
@@ -22,12 +23,12 @@ type mongoEventStatsRepo struct {
 
 func NewMongoEventStatsRepository(MDB *mongo.Database, l logger.Interface) StatsRepository {
 	return &mongoEventStatsRepo{
-		collection: MDB.Collection(eventsCollectionName),
+		collection: MDB.Collection(constants.EventsCollectionName),
 		logger:     l,
 	}
 }
 
-func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectID string) ([]models.Event, error) {
+func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectID string) ([]domain.Event, error) {
 	filter := bson.M{"project_id": projectID}
 
 	cursor, err := r.collection.Find(ctx, filter)
@@ -41,9 +42,9 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 		}
 	}()
 
-	var events []models.Event
+	var events []domain.Event
 	for cursor.Next(ctx) {
-		var evt models.Event
+		var evt domain.Event
 		if err := cursor.Decode(&evt); err != nil {
 			r.logger.Error("failed to decode event", "error", err)
 			return nil, err
@@ -60,7 +61,7 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 	return events, nil
 }
 
-func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectID string, startTime, endTime *time.Time, eventName string) ([]models.Event, error) {
+func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectID string, startTime, endTime *time.Time, eventName string) ([]domain.Event, error) {
 	filter := bson.M{"project_id": projectID}
 
 	if startTime != nil || endTime != nil {
@@ -89,9 +90,9 @@ func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectI
 		}
 	}()
 
-	var events []models.Event
+	var events []domain.Event
 	for cursor.Next(ctx) {
-		var evt models.Event
+		var evt domain.Event
 		if err := cursor.Decode(&evt); err != nil {
 			r.logger.Error("failed to decode event", "error", err)
 			return nil, err

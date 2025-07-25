@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/google/uuid"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/domain"
 	"io"
 	"net/http"
 	"os"
@@ -15,7 +16,6 @@ import (
 
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/network"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/test/containers"
 )
 
@@ -169,7 +169,7 @@ func TestStatsEndpointWithEventGenerator(t *testing.T) {
 			}
 
 			statsURL := fmt.Sprintf("%s/stats?project_id=%s", tc.ServerURL, projectID)
-			var statsResp models.StatsResponse
+			var statsResp domain.StatsResponse
 
 			// Wait for events to be processed
 			time.Sleep(time.Duration(tt.waitForProcessing) * time.Second)

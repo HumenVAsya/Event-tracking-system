@@ -1,5 +1,4 @@
-// models/stats.go
-package models
+package dto
 
 import (
 	"time"
@@ -15,14 +14,14 @@ type GetStatsRequest struct {
 	Offset    int        `json:"offset"`
 }
 
-type StatsEntry struct {
+type StatsEntryResponse struct {
 	ProjectID string    `json:"project_id"`
-	EventName *string    `json:"event_name,omitempty"`
+	EventName *string   `json:"event_name,omitempty"`
 	Period    time.Time `json:"period"`
 	Count     int       `json:"count"`
 }
 
 type StatsResponse struct {
-	Total   int          `json:"total"`
-	Entries []StatsEntry `json:"entries"`
+	Total   int                  `json:"total"`
+	Entries []StatsEntryResponse `json:"entries"`
 }

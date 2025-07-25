@@ -4,21 +4,24 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/postgres"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/mappers"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/domain"
+	errorModel "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"io"
 	"strings"
 	"time"
 
-	postgresRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
 	"github.com/google/uuid"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
+	postgresRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
 )
 
 type ProjectService interface {
-	CreateProject(ctx context.Context, body io.Reader) (*models.ProjectCreateResponse, error)
-	GetProjects(ctx context.Context, ownerId string, limit, offset int) ([]*models.Project, error)
-	GetProjectById(ctx context.Context, id string) (*models.Project, error)
-	UpdateProject(ctx context.Context, id string, body io.Reader) (*models.Project, error)
+	CreateProject(ctx context.Context, body io.Reader) (*dto.ProjectCreateResponse, error)
+	GetProjects(ctx context.Context, ownerId string, limit, offset int) ([]*dto.ProjectResponse, error)
+	GetProjectById(ctx context.Context, id string) (*dto.ProjectResponse, error)
+	UpdateProject(ctx context.Context, id string, body io.Reader) (*dto.ProjectResponse, error)
 }
 
 type projectService struct {
@@ -29,8 +32,8 @@ func NewProjectService(repo postgresRepo.ProjectRepository) ProjectService {
 	return &projectService{projectRepo: repo}
 }
 
-func (s *projectService) CreateProject(ctx context.Context, body io.Reader) (*models.ProjectCreateResponse, error) {
-	var req models.ProjectInput
+func (s *projectService) CreateProject(ctx context.Context, body io.Reader) (*dto.ProjectCreateResponse, error) {
+	var req dto.ProjectRequest
 	decoder := json.NewDecoder(body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&req); err != nil {
@@ -42,7 +45,7 @@ func (s *projectService) CreateProject(ctx context.Context, body io.Reader) (*mo
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, errors.New("name of the project is required")
 	}
-	proj := models.Project{
+	proj := domain.Project{
 		ID:          uuid.New(),
 		OwnerID:     req.OwnerID,
 		Name:        req.Name,
@@ -50,16 +53,16 @@ func (s *projectService) CreateProject(ctx context.Context, body io.Reader) (*mo
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
 	}
+
 	if err := s.projectRepo.Insert(ctx, &proj); err != nil {
 		return nil, errors.New("failed to create the project")
 	}
-	return &models.ProjectCreateResponse{
-		ID:         proj.ID.String(),
-		RecordedAt: proj.CreatedAt,
-	}, nil
+
+	response := mappers.MapDomainProjectToProjectCreateResponse(&proj)
+	return response, nil
 }
 
-func (s *projectService) GetProjects(ctx context.Context, ownerId string, limit, offset int) ([]*models.Project, error) {
+func (s *projectService) GetProjects(ctx context.Context, ownerId string, limit, offset int) ([]*dto.ProjectResponse, error) {
 	const (
 		defaultLimit  = 100
 		defaultOffset = 0
@@ -71,34 +74,48 @@ func (s *projectService) GetProjects(ctx context.Context, ownerId string, limit,
 		offset = defaultOffset
 	}
 	pag := &postgres.Pagination{Limit: limit, Offset: offset}
+
+	var (
+		projects []*domain.Project
+		err      error
+	)
+
 	if ownerId != "" {
 		uuidVal, err := uuid.Parse(ownerId)
 		if err != nil {
 			return nil, errors.New("invalid owner_id")
 		}
-		return s.projectRepo.GetByOwnerId(ctx, uuidVal, pag)
+		projects, err = s.projectRepo.GetByOwnerId(ctx, uuidVal, pag)
+	} else {
+		projects, err = s.projectRepo.GetAll(ctx, pag)
+		if err != nil {
+			return nil, err
+		}
 	}
-	return s.projectRepo.GetAll(ctx, pag)
+	return mappers.MapDomainProjectsToProjectResponses(projects), nil
 }
 
-func (s *projectService) GetProjectById(ctx context.Context, id string) (*models.Project, error) {
+func (s *projectService) GetProjectById(ctx context.Context, id string) (*dto.ProjectResponse, error) {
 	uuidVal, err := uuid.Parse(id)
 	if err != nil {
 		return nil, errors.New("invalid project_id")
 	}
 	project, err := s.projectRepo.GetByID(ctx, uuidVal)
 	if err != nil {
+		if errors.Is(err, errorModel.ErrProjectNotFound) {
+			return nil, errors.New("project not found")
+		}
 		return nil, err
 	}
-	return project, nil
+	return mappers.MapDomainProjectToProjectResponse(project), nil
 }
 
-func (s *projectService) UpdateProject(ctx context.Context, id string, body io.Reader) (*models.Project, error) {
+func (s *projectService) UpdateProject(ctx context.Context, id string, body io.Reader) (*dto.ProjectResponse, error) {
 	projectId, err := uuid.Parse(id)
 	if err != nil {
 		return nil, errors.New("invalid project_id")
 	}
-	var req models.ProjectInput
+	var req dto.ProjectRequest
 	if err := json.NewDecoder(body).Decode(&req); err != nil {
 		return nil, errors.New("invalid json")
 	}
@@ -108,14 +125,10 @@ func (s *projectService) UpdateProject(ctx context.Context, id string, body io.R
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, errors.New("name of the project is required")
 	}
-	updated := &models.Project{
-		OwnerID:     req.OwnerID,
-		Name:        req.Name,
-		Description: req.Description,
-		UpdatedAt:   time.Now(),
-	}
+	updated := mappers.MapProjectRequestToDomainProject(&req)
 	if err := s.projectRepo.Update(ctx, projectId, updated); err != nil {
 		return nil, err
 	}
-	return s.projectRepo.GetByID(ctx, projectId)
+	response, err := s.projectRepo.GetByID(ctx, projectId)
+	return mappers.MapDomainProjectToProjectResponse(response), err
 }

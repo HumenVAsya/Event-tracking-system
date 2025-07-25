@@ -3,21 +3,21 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/domain"
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"log"
 
 	"github.com/google/uuid"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/postgres"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 )
 
 type ProjectRepository interface {
-	GetAll(ctx context.Context, p *postgres.Pagination) ([]*models.Project, error)
-	GetByID(ctx context.Context, id uuid.UUID) (*models.Project, error)
-	GetByOwnerId(ctx context.Context, ownerId uuid.UUID, p *postgres.Pagination) ([]*models.Project, error)
-	Insert(ctx context.Context, p *models.Project) error
-	Update(ctx context.Context, projectId uuid.UUID, p *models.Project) error
+	GetAll(ctx context.Context, p *postgres.Pagination) ([]*domain.Project, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*domain.Project, error)
+	GetByOwnerId(ctx context.Context, ownerId uuid.UUID, p *postgres.Pagination) ([]*domain.Project, error)
+	Insert(ctx context.Context, p *domain.Project) error
+	Update(ctx context.Context, projectId uuid.UUID, p *domain.Project) error
 }
 
 type PostgresProjectRepository struct {
@@ -32,7 +32,7 @@ func NewPostgresProjectRepository(db *sql.DB, l logger.Interface) *PostgresProje
 	}
 }
 
-func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uuid.UUID, p *postgres.Pagination) ([]*models.Project, error) {
+func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uuid.UUID, p *postgres.Pagination) ([]*domain.Project, error) {
 	query := `
 		SELECT id, owner_id, name, description, created_at, updated_at
 		FROM projects
@@ -47,9 +47,9 @@ func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uu
 	}
 	defer closeRows(rows)
 
-	var projectList []*models.Project
+	var projectList []*domain.Project
 	for rows.Next() {
-		var project models.Project
+		var project domain.Project
 		var description sql.NullString
 		err := rows.Scan(&project.ID, &project.OwnerID, &project.Name, &description, &project.CreatedAt, &project.UpdatedAt)
 		if err != nil {
@@ -70,7 +70,7 @@ func (r *PostgresProjectRepository) GetByOwnerId(ctx context.Context, ownerId uu
 	return projectList, nil
 }
 
-func (r *PostgresProjectRepository) Insert(ctx context.Context, p *models.Project) error {
+func (r *PostgresProjectRepository) Insert(ctx context.Context, p *domain.Project) error {
 	query := `
 		INSERT INTO projects (id, owner_id, name, description, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6)
@@ -85,7 +85,7 @@ func (r *PostgresProjectRepository) Insert(ctx context.Context, p *models.Projec
 	return err
 }
 
-func (r *PostgresProjectRepository) Update(ctx context.Context, projectId uuid.UUID, p *models.Project) error {
+func (r *PostgresProjectRepository) Update(ctx context.Context, projectId uuid.UUID, p *domain.Project) error {
 	query := `
 		UPDATE projects
 		SET name = $1, description = $2, updated_at = $3
@@ -108,7 +108,7 @@ func (r *PostgresProjectRepository) Update(ctx context.Context, projectId uuid.U
 	return nil
 }
 
-func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *postgres.Pagination) ([]*models.Project, error) {
+func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *postgres.Pagination) ([]*domain.Project, error) {
 	query := `
 		SELECT id, owner_id, name, description, created_at, updated_at
 		FROM projects
@@ -123,9 +123,9 @@ func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *postgres.Pagi
 	}
 	defer closeRows(rows)
 
-	var projectList []*models.Project
+	var projectList []*domain.Project
 	for rows.Next() {
-		var project models.Project
+		var project domain.Project
 		var description sql.NullString
 		if err := rows.Scan(
 			&project.ID,
@@ -157,7 +157,7 @@ func (r *PostgresProjectRepository) GetAll(ctx context.Context, p *postgres.Pagi
 	return projectList, nil
 }
 
-func (r *PostgresProjectRepository) GetByID(ctx context.Context, projectId uuid.UUID) (*models.Project, error) {
+func (r *PostgresProjectRepository) GetByID(ctx context.Context, projectId uuid.UUID) (*domain.Project, error) {
 	query := `
 		SELECT id, owner_id, name, description, created_at, updated_at
 		FROM projects
@@ -166,7 +166,7 @@ func (r *PostgresProjectRepository) GetByID(ctx context.Context, projectId uuid.
 
 	row := r.db.QueryRowContext(ctx, query, projectId)
 
-	var p models.Project
+	var p domain.Project
 	var description sql.NullString
 
 	if err := row.Scan(
