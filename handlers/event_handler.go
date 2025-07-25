@@ -3,7 +3,6 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
-	"strings"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
@@ -17,25 +16,6 @@ type EventHandler struct {
 func NewEventHandler(eventService services.EventService) *EventHandler {
 	return &EventHandler{
 		eventService: eventService,
-	}
-}
-
-func (h *EventHandler) Handle(w http.ResponseWriter, r *http.Request) {
-	cleanedPath := strings.TrimSuffix(r.URL.Path, "/")
-
-	if cleanedPath == "/events" {
-		switch r.Method {
-		case http.MethodPost:
-			h.CreateEvent(w, r)
-		case http.MethodGet:
-			h.GetAllEvents(w, r)
-		default:
-			utils.WriteError(w, r, http.StatusMethodNotAllowed, "Method Not Allowed", "This method is not supported on /events")
-		}
-	} else if strings.HasPrefix(cleanedPath, "/events/") && r.Method == http.MethodDelete {
-		h.DeleteEvent(w, r)
-	} else {
-		utils.WriteError(w, r, http.StatusMethodNotAllowed, "Method Not Allowed", "This method is not supported")
 	}
 }
 
@@ -55,18 +35,7 @@ func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	response, err := h.eventService.CreateEvent(ctx, &req)
 	if err != nil {
-		switch err {
-		case services.ErrEventNameRequired:
-			utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "event_name is required")
-		case services.ErrTimestampInFuture:
-			utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "timestamp cannot be in the future")
-		case services.ErrTimestampTooOld:
-			utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "timestamp is too far in the past")
-		case services.ErrTooManyProperties:
-			utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "properties must contain no more than 100 fields")
-		default:
-			utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to insert event")
-		}
+		writeError(w, r, err)
 		return
 	}
 
@@ -93,8 +62,7 @@ func (h *EventHandler) GetAllEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
-	path := strings.TrimPrefix(r.URL.Path, "/events/")
-	id := strings.Split(path, "/")[0]
+	id := r.PathValue("id")
 
 	if id == "" {
 		utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "ID is required")
@@ -105,7 +73,7 @@ func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 	err := h.eventService.DeleteEvent(ctx, id)
 	if err != nil {
 		switch err {
-		case services.ErrEventNotFound:
+		case models.ErrEventNotFound:
 			utils.WriteError(w, r, http.StatusNotFound, "Not Found", "Event not found")
 		default:
 			utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to delete event")
@@ -120,5 +88,20 @@ func (h *EventHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 	}); err != nil {
 		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to encode response")
 		return
+	}
+}
+
+func writeError(w http.ResponseWriter, r *http.Request, err error) {
+	switch err {
+	case models.ErrEventNameRequired:
+		utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "event_name is required")
+	case models.ErrTimestampInFuture:
+		utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "timestamp cannot be in the future")
+	case models.ErrTimestampTooOld:
+		utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "timestamp is too far in the past")
+	case models.ErrTooManyProperties:
+		utils.WriteError(w, r, http.StatusBadRequest, "Validation Error", "properties must contain no more than 100 fields")
+	default:
+		utils.WriteError(w, r, http.StatusInternalServerError, "Internal Server Error", "Failed to insert event")
 	}
 }

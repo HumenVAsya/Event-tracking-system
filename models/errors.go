@@ -1,0 +1,11 @@
+package models
+
+import "errors"
+
+var (
+	ErrEventNameRequired = errors.New("event name is required")
+	ErrTimestampInFuture = errors.New("timestamp cannot be in the future")
+	ErrTimestampTooOld   = errors.New("timestamp is too far in the past")
+	ErrTooManyProperties = errors.New("properties must contain no more than 100 fields")
+	ErrEventNotFound     = errors.New("event not found")
+)

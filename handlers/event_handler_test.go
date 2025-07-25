@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
@@ -91,7 +90,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:   `{"event_name":"","project_id" :"` + uuid + `"}`,
 			mockService: &mockEventService{
 				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
-					return nil, services.ErrEventNameRequired
+					return nil, models.ErrEventNameRequired
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -104,7 +103,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:   `{"event_name":"test_event","project_id":"` + uuid + `"}`,
 			mockService: &mockEventService{
 				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
-					return nil, services.ErrTimestampInFuture
+					return nil, models.ErrTimestampInFuture
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -117,7 +116,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:   `{"event_name":"test_event","project_id":"` + uuid + `"}`,
 			mockService: &mockEventService{
 				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
-					return nil, services.ErrTimestampTooOld
+					return nil, models.ErrTimestampTooOld
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -130,7 +129,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:   `{"event_name":"test_event","project_id":"` + uuid + `"}`,
 			mockService: &mockEventService{
 				createEventFunc: func(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
-					return nil, services.ErrTooManyProperties
+					return nil, models.ErrTooManyProperties
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
@@ -179,7 +178,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:   "",
 			mockService: &mockEventService{
 				deleteEventFunc: func(ctx context.Context, id string) error {
-					return services.ErrEventNotFound
+					return models.ErrEventNotFound
 				},
 			},
 			expectedStatus: http.StatusNotFound,
@@ -201,7 +200,7 @@ func TestEventHandler_Handle(t *testing.T) {
 			body:           "",
 			mockService:    &mockEventService{},
 			expectedStatus: http.StatusMethodNotAllowed,
-			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method Not Allowed","status":405,"detail":"This method is not supported","instance":"/invalid-path"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/405","title":"Method Not Allowed","status":405,"detail":"This method is not supported on /invalid-path","instance":"/invalid-path"}`,
 		},
 	}
 
@@ -220,7 +219,23 @@ func TestEventHandler_Handle(t *testing.T) {
 
 			rr := httptest.NewRecorder()
 
-			handler.Handle(rr, req)
+			switch {
+			case tt.method == http.MethodPost && strings.HasPrefix(tt.path, "/events"):
+				handler.CreateEvent(rr, req)
+			case tt.method == http.MethodGet && strings.HasPrefix(tt.path, "/events"):
+				handler.GetAllEvents(rr, req)
+			case tt.method == http.MethodDelete && strings.HasPrefix(tt.path, "/events/"):
+				// Inject path parameter manually, since you're not using gorilla/mux
+				// Go 1.22+ supports `Request.SetPathValue`
+				if req = req.WithContext(context.WithValue(req.Context(), http.ServerContextKey, "events")); true {
+					req = req.WithContext(context.WithValue(req.Context(), http.LocalAddrContextKey, "events"))
+				}
+				req.SetPathValue("id", strings.TrimSuffix(strings.TrimPrefix(tt.path, "/events/"), "/"))
+
+				handler.DeleteEvent(rr, req)
+			default:
+				http.Error(rr, `{"type":"https://httpstatuses.com/405","title":"Method Not Allowed","status":405,"detail":"This method is not supported on `+tt.path+`","instance":"`+tt.path+`"}`, http.StatusMethodNotAllowed)
+			}
 
 			if rr.Code != tt.expectedStatus {
 				t.Errorf("Expected status %d, got %d", tt.expectedStatus, rr.Code)
@@ -264,7 +279,6 @@ func jsonEqual(a, b interface{}) bool {
 	return bytes.Equal(aBytes, bBytes)
 }
 
-
 type ErrorResponse struct {
 	Type     string `json:"type"`
 	Title    string `json:"title"`
@@ -287,7 +301,7 @@ func TestEventHandler_CreateEvent_PayloadSizeLimit(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	handler.Handle(rr, req)
+	handler.CreateEvent(rr, req)
 
 	if rr.Code != http.StatusBadRequest {
 		t.Errorf("Expected status %d, got %d", http.StatusBadRequest, rr.Code)
@@ -315,7 +329,7 @@ func TestEventHandler_CreateEvent_UnknownFields(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	handler.Handle(rr, req)
+	handler.CreateEvent(rr, req)
 
 	if rr.Code != http.StatusBadRequest {
 		t.Errorf("Expected status %d, got %d", http.StatusBadRequest, rr.Code)

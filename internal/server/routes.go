@@ -21,8 +21,9 @@ func NewRouter(eventsService services.EventService, projectService services.Proj
 	mux.Handle("/projects/", http.HandlerFunc(projectHandler.Handle))
 
 	// Events routes
-	mux.Handle("/events", http.HandlerFunc(eventHandler.Handle))
-	mux.Handle("/events/", http.HandlerFunc(eventHandler.Handle))
+	mux.HandleFunc("POST /events", eventHandler.CreateEvent)
+	mux.HandleFunc("GET /events", eventHandler.GetAllEvents)
+	mux.HandleFunc("DELETE /events/{id}", eventHandler.DeleteEvent)
 
 	// TODO: Commented due lint error, need to implement actual handlers
 	mux.Handle("/stats", http.HandlerFunc(statsHandler.Handle))

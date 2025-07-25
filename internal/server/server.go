@@ -16,7 +16,8 @@ type Server struct {
 func NewServer(log logger.Interface, eventsService services.EventService, projectService services.ProjectService, statsService services.StatsService) *Server {
 	router := NewRouter(eventsService, projectService, statsService)
 
-	loggingHandler := middleware.LoggingMiddleware(log)(router)
+	strippedRouter := middleware.StripTrailingSlashMiddleware(router)
+	loggingHandler := middleware.LoggingMiddleware(log)(strippedRouter)
 
 	return &Server{
 		logger:  log,
