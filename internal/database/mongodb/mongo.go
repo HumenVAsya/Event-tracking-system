@@ -10,35 +10,64 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 )
 
-var (
-	clientInstance *mongo.Client
-	clientOnce     sync.Once
-	log            logger.Interface
-)
+type MongoStorage struct {
+	client *mongo.Client
+	once   sync.Once
+	log    logger.Interface
+	uri    string
+}
 
-func SetLogger(l logger.Interface) {
-	log = l
+func NewMongoStorage(uri string, l logger.Interface) *MongoStorage {
+	return &MongoStorage{
+		uri: uri,
+		log: l,
+	}
+}
+
+func (s *MongoStorage) Client(ctx context.Context) (*mongo.Client, error) {
+	var connectErr error
+	s.once.Do(func() {
+		if s.uri == "" {
+			s.log.Error("MONGODB_URI not set")
+		}
+
+		s.client, connectErr = mongo.Connect(options.Client().ApplyURI(s.uri))
+		if connectErr != nil {
+			s.log.Error("Failed to connect to MongoDB: %v", connectErr)
+			return
+		}
+
+		if err := s.client.Ping(ctx, readpref.Primary()); err != nil {
+			s.log.Error("Could not ping MongoDB: %v", err)
+			connectErr = err
+			return
+		}
+
+		s.log.Info("Connected to MongoDB")
+	})
+
+	return s.client, connectErr
 }
 
 // Singleton MongoDB client.
-func GetClient(ctx context.Context, uri string) *mongo.Client {
-	clientOnce.Do(func() {
-		if uri == "" {
-			log.Error("MONGODB_URI not set")
-		}
+// func GetClient(ctx context.Context, uri string) *mongo.Client {
+// 	clientOnce.Do(func() {
+// 		if uri == "" {
+// 			log.Error("MONGODB_URI not set")
+// 		}
 
-		var err error
-		clientInstance, err = mongo.Connect(options.Client().ApplyURI(uri))
-		if err != nil {
-			log.Error("Failed to connect to MongoDB: %v", err)
-		}
+// 		var err error
+// 		clientInstance, err = mongo.Connect(options.Client().ApplyURI(uri))
+// 		if err != nil {
+// 			log.Error("Failed to connect to MongoDB: %v", err)
+// 		}
 
-		if err := clientInstance.Ping(ctx, readpref.Primary()); err != nil {
-			log.Error("Could not ping MongoDB: %v", err)
-		}
+// 		if err := clientInstance.Ping(ctx, readpref.Primary()); err != nil {
+// 			log.Error("Could not ping MongoDB: %v", err)
+// 		}
 
-		log.Info("Connected to MongoDB")
-	})
+// 		log.Info("Connected to MongoDB")
+// 	})
 
-	return clientInstance
-}
+// 	return clientInstance
+// }

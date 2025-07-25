@@ -19,11 +19,14 @@ import (
 func main() {
 	cfg := config.MustLoad()
 	appLogger := logger.NewLogger(cfg.Env)
-	mongodb.SetLogger(appLogger)
 
 	//  MongoDB setup
 	ctx := context.Background()
-	mongoClient := mongodb.GetClient(ctx, cfg.MongoDB.URI)
+	mongoClient, err := mongodb.NewMongoStorage(cfg.MongoDB.URI, appLogger).Client(ctx)
+	if err != nil {
+		appLogger.Error("Failed to connect to MongoDB", "error", err)
+		return
+	}
 	mdb := mongoClient.Database(cfg.MongoDB.DatabaseName)
 
 	// Postgres setup
