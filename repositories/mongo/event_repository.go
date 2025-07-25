@@ -48,7 +48,7 @@ func (r *mongoEventRepo) Insert(ctx context.Context, event *models.Event) error 
 	return err
 }
 
-func (r *mongoEventRepo) GetAll(ctx context.Context) ([]*models.Event, error) {
+func (r *mongoEventRepo) GetAll(ctx context.Context) ([]models.Event, error) {
 	cursor, err := r.collection.Find(ctx, bson.M{})
 	if err != nil {
 		return nil, err
@@ -59,13 +59,13 @@ func (r *mongoEventRepo) GetAll(ctx context.Context) ([]*models.Event, error) {
 		}
 	}()
 
-	var events []*models.Event
+	var events []models.Event
 	for cursor.Next(ctx) {
 		var evt models.Event
 		if err := cursor.Decode(&evt); err != nil {
 			return nil, err
 		}
-		events = append(events, &evt)
+		events = append(events, evt)
 	}
 
 	return events, nil
