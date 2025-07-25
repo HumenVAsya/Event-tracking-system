@@ -54,11 +54,11 @@ func TestInsert(t *testing.T) {
 	mockCol.On("InsertOne", mock.Anything, event, mock.Anything).
 		Return(&mongo.InsertOneResult{}, nil)
 
-	err := repo.Insert(context.TODO(), event)
+	ctx := context.Background()
+	err := repo.Insert(ctx, event)
 	assert.NoError(t, err)
 	mockCol.AssertExpectations(t)
 }
-
 
 func TestGetAllError(t *testing.T) {
 	mockCol := new(MockCollection)
@@ -66,12 +66,13 @@ func TestGetAllError(t *testing.T) {
 	repo := &mongoEventRepo{collection: mockCol, logger: mockLog}
 
 	expectedErr := assert.AnError
-	
+
 	mockCol.On("Find", mock.Anything, bson.M{}, mock.Anything).
 		Return((*mongo.Cursor)(nil), expectedErr)
 
-	events, err := repo.GetAll(context.TODO())
-	
+	ctx := context.Background()
+	events, err := repo.GetAll(ctx)
+
 	assert.Error(t, err)
 	assert.Nil(t, events)
 	assert.Equal(t, expectedErr, err)
@@ -84,12 +85,13 @@ func TestDelete(t *testing.T) {
 	repo := &mongoEventRepo{collection: mockCol, logger: mockLog}
 
 	validID := bson.NewObjectID().Hex()
-	
+
 	mockCol.On("DeleteOne", mock.Anything, mock.Anything, mock.Anything).
 		Return(&mongo.DeleteResult{DeletedCount: 1}, nil)
 
-	err := repo.Delete(context.TODO(), validID)
-	
+	ctx := context.Background()
+	err := repo.Delete(ctx, validID)
+
 	assert.NoError(t, err)
 	mockCol.AssertExpectations(t)
 }
@@ -101,8 +103,9 @@ func TestDeleteInvalidID(t *testing.T) {
 
 	invalidID := "invalid-id"
 
-	err := repo.Delete(context.TODO(), invalidID)
-	
+	ctx := context.Background()
+	err := repo.Delete(ctx, invalidID)
+
 	assert.Error(t, err)
 }
 
@@ -112,12 +115,13 @@ func TestDeleteNotFound(t *testing.T) {
 	repo := &mongoEventRepo{collection: mockCol, logger: mockLog}
 
 	validID := bson.NewObjectID().Hex()
-	
+
 	mockCol.On("DeleteOne", mock.Anything, mock.Anything, mock.Anything).
 		Return(&mongo.DeleteResult{DeletedCount: 0}, nil)
 
-	err := repo.Delete(context.TODO(), validID)
-	
+	ctx := context.Background()
+	err := repo.Delete(ctx, validID)
+
 	assert.Error(t, err)
 	assert.Equal(t, mongo.ErrNoDocuments, err)
 	mockCol.AssertExpectations(t)
@@ -130,12 +134,13 @@ func TestDeleteDatabaseError(t *testing.T) {
 
 	validID := bson.NewObjectID().Hex()
 	expectedErr := assert.AnError
-	
+
 	mockCol.On("DeleteOne", mock.Anything, mock.Anything, mock.Anything).
 		Return((*mongo.DeleteResult)(nil), expectedErr)
 
-	err := repo.Delete(context.TODO(), validID)
-	
+	ctx := context.Background()
+	err := repo.Delete(ctx, validID)
+
 	assert.Error(t, err)
 	assert.Equal(t, expectedErr, err)
 	mockCol.AssertExpectations(t)
