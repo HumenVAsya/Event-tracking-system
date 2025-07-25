@@ -226,8 +226,6 @@ func TestEventHandler_Handle(t *testing.T) {
 			case tt.method == http.MethodGet && strings.HasPrefix(tt.path, "/events"):
 				handler.GetAllEvents(rr, req)
 			case tt.method == http.MethodDelete && strings.HasPrefix(tt.path, "/events/"):
-				// Inject path parameter manually, since you're not using gorilla/mux
-				// Go 1.22+ supports `Request.SetPathValue`
 				if req = req.WithContext(context.WithValue(req.Context(), http.ServerContextKey, "events")); true {
 					req = req.WithContext(context.WithValue(req.Context(), http.LocalAddrContextKey, "events"))
 				}
