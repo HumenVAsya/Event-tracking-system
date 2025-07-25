@@ -8,4 +8,5 @@ var (
 	ErrTimestampTooOld   = errors.New("timestamp is too far in the past")
 	ErrTooManyProperties = errors.New("properties must contain no more than 100 fields")
 	ErrEventNotFound     = errors.New("event not found")
+	ErrNoDocuments       = errors.New("resource not found")
 )

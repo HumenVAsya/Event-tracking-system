@@ -2,15 +2,15 @@ package services
 
 import (
 	"context"
+	"errors"
 	"log"
 	"strings"
 	"time"
 
-	error2 "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
-	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
+	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
+	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type EventService interface {
@@ -32,7 +32,7 @@ func NewEventService(eventRepo mongoRepo.EventRepository) EventService {
 func (s *eventService) CreateEvent(ctx context.Context, req *models.CreateEventRequest) (*models.EventCreateResponse, error) {
 
 	if strings.TrimSpace(req.Name) == "" {
-		return nil, error2.ErrEventNameRequired
+		return nil, errorResponse.ErrEventNameRequired
 	}
 
 	if req.Timestamp.IsZero() {
@@ -40,15 +40,15 @@ func (s *eventService) CreateEvent(ctx context.Context, req *models.CreateEventR
 	} else {
 		now := time.Now()
 		if req.Timestamp.After(now.Add(5 * time.Minute)) {
-			return nil, error2.ErrTimestampInFuture
+			return nil, errorResponse.ErrTimestampInFuture
 		}
 		if req.Timestamp.Before(now.AddDate(-10, 0, 0)) {
-			return nil, error2.ErrTimestampTooOld
+			return nil, errorResponse.ErrTimestampTooOld
 		}
 	}
 
 	if len(req.Properties) > 100 {
-		return nil, error2.ErrTooManyProperties
+		return nil, errorResponse.ErrTooManyProperties
 	}
 
 	evt := &models.Event{
@@ -87,8 +87,8 @@ func (s *eventService) GetAllEvents(ctx context.Context) ([]models.Event, error)
 func (s *eventService) DeleteEvent(ctx context.Context, id string) error {
 	err := s.eventRepo.Delete(ctx, id)
 	if err != nil {
-		if err == mongo.ErrNoDocuments {
-			return error2.ErrEventNotFound
+		if errors.Is(err, errorResponse.ErrNoDocuments) {
+			return errorResponse.ErrEventNotFound
 		}
 		return err
 	}

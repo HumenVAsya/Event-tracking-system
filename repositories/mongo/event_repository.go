@@ -6,6 +6,7 @@ import (
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models"
+	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -91,7 +92,7 @@ func (r *mongoEventRepo) Delete(ctx context.Context, id string) error {
 
 	if result.DeletedCount == 0 {
 		r.logger.Error("failed to delete event", "id", id, "error", err)
-		return mongo.ErrNoDocuments
+		return errorResponse.ErrNoDocuments
 	}
 
 	r.logger.Info("event deleted", "id", id)
