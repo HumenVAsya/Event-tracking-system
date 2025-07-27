@@ -6,18 +6,13 @@ import (
 
 type StatsFilters struct {
 	ProjectID string     `json:"project_id"`
-	StartTime *time.Time `json:"start_time,omitempty"`
-	EndTime   *time.Time `json:"end_time,omitempty"`
+	From	  *time.Time `json:"from,omitempty"`
+	To		  *time.Time `json:"to,omitempty"`
 	EventName string     `json:"event_name,omitempty"`
-	GroupBy   string     `json:"group_by,omitempty"`
-	Limit     int        `json:"limit"`
-	Offset    int        `json:"offset"`
 }
 
 type StatsEntry struct {
-	ProjectID string    `json:"project_id"`
-	EventName *string   `json:"event_name,omitempty"`
-	Period    time.Time `json:"period"`
+	EventName string   `json:"event_name"`
 	Count     int       `json:"count"`
 }
 

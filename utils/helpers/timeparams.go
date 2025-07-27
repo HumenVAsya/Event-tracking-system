@@ -7,32 +7,32 @@ import (
 )
 
 type TimeParam struct {
-	StartTime *time.Time
-	EndTime   *time.Time
+	From *time.Time
+	To   *time.Time
 }
 
 func ParseTimeQueryParams(r *http.Request) (*TimeParam, error) {
 	var err error
 	tp := &TimeParam{}
 
-	if st := r.URL.Query().Get("start_time"); st != "" {
+	if st := r.URL.Query().Get("from"); st != "" {
 		var parsed time.Time
 
 		parsed, err = time.Parse(time.RFC3339, st)
 		if err != nil {
-			return nil, fmt.Errorf("invalid start_time format, expected ISO 8601")
+			return nil, fmt.Errorf("invalid from parameter format, expected ISO 8601")
 		}
-		tp.StartTime = &parsed
+		tp.From = &parsed
 	}
 
-	if et := r.URL.Query().Get("end_time"); et != "" {
+	if et := r.URL.Query().Get("to"); et != "" {
 		var parsed time.Time
 
 		parsed, err = time.Parse(time.RFC3339, et)
 		if err != nil {
-			return nil, fmt.Errorf("invalid end_time format, expected ISO 8601")
+			return nil, fmt.Errorf("invalid to parameter format, expected ISO 8601")
 		}
-		tp.EndTime = &parsed
+		tp.To = &parsed
 	}
 
 	return tp, nil
