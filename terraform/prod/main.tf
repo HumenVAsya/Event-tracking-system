@@ -1,3 +1,8 @@
+module "iam" {
+  source      = "../modules/iam"
+  project_id  = var.project_id
+}
+
 module "cloud_run" {
   source                 = "../modules/cloud_run"
   name                   = var.cloudrun_name
@@ -5,7 +10,7 @@ module "cloud_run" {
   cpu                    = var.cloudrun_cpu
   memory                 = var.cloudrun_memory
   project_id             = var.project_id
-  target_service_account = var.cloudrun_service_account
+  target_service_account = module.iam.service_account_email
   image                  = var.cloudrun_image
   db_host                = module.sql.instance_ip
   db_port                = "5432"
@@ -29,12 +34,15 @@ module "firestore" {
 }
 
 module "sql" {
-  source        = "../modules/sql"
-  instance_name = var.sql_instance_name
-  region        = var.region
-  tier          = var.sql_tier
-  storage_gb    = var.sql_storage_gb
-  project_id    = var.project_id
+  source            = "../modules/sql"
+  instance_name     = var.sql_instance_name
+  region            = var.region
+  tier              = var.sql_tier
+  storage_gb        = var.sql_storage_gb
+  project_id        = var.project_id
+  database_name     = var.sql_database_name
+  database_user     = var.sql_database_user
+  database_password = var.sql_database_password
 }
 
 module "redis" {
@@ -43,14 +51,4 @@ module "redis" {
   region         = var.region
   memory_size_gb = var.redis_memory_size_gb
   project_id     = var.project_id
-}
-
-module "iam" {
-  source                          = "../modules/iam"
-  project_id                      = var.project_id
-  cloud_run_service_account_email = module.cloud_run.service_account_email
-  pubsub_topic_id                 = module.pubsub.topic_id
-  firestore_database_id           = module.firestore.database_name
-  redis_instance_id               = module.redis.host
-  sql_instance_id                 = module.sql.instance_connection_name
 }

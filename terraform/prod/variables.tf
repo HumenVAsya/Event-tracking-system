@@ -66,6 +66,21 @@ variable "sql_storage_gb" {
   type        = number
   default     = 10
 }
+variable "sql_database_name" {
+  description = "Cloud SQL database name"
+  type        = string
+  default     = "event_tracking"
+}
+variable "sql_database_user" {
+  description = "Cloud SQL database user"
+  type        = string
+  default     = "event_tracking_user"
+}
+variable "sql_database_password" {
+  description = "Cloud SQL database password"
+  type        = string
+  sensitive   = true
+}
 
 # Redis
 variable "redis_name" {

@@ -1,3 +1,4 @@
 project_id               = "sandbox-gopher-inc"
-cloudrun_service_account = "your-service-account@sandbox-gopher-inc.iam.gserviceaccount.com"
-cloudrun_image           = "gcr.io/sandbox-gopher-inc/your-service-image:latest"
+cloudrun_service_account = "event-tracking-api@sandbox-gopher-inc.iam.gserviceaccount.com"
+cloudrun_image           = "gcr.io/sandbox-gopher-inc/event-tracking-api:latest"
+sql_database_password    = "your-secure-password-here"
