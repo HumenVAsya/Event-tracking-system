@@ -12,7 +12,7 @@ import (
 
 type EventRepository interface {
 	Insert(ctx context.Context, event *domain.Event) error
-	GetAll(ctx context.Context) ([]domain.Event, error)
+	GetAll(ctx context.Context, limit, offset int64) ([]domain.Event, error)
 	Delete(ctx context.Context, id string) error
 }
 
@@ -21,7 +21,6 @@ type firestoreEventRepo struct {
 	collection *firestore.CollectionRef
 	logger     logger.Interface
 }
-
 
 func NewFirestoreEventRepository(client *firestore.Client, l logger.Interface) EventRepository {
 	return &firestoreEventRepo{
@@ -40,9 +39,22 @@ func (r *firestoreEventRepo) Insert(ctx context.Context, event *domain.Event) er
 	return nil
 }
 
-func (r *firestoreEventRepo) GetAll(ctx context.Context) ([]domain.Event, error) {
-	iter := r.collection.Documents(ctx)
+func (r *firestoreEventRepo) GetAll(ctx context.Context, limit, offset int64) ([]domain.Event, error) {
 	var events []domain.Event
+
+	query := r.collection.Query
+
+	if limit > 0 {
+		query = query.Limit(int(limit))
+	}
+
+	if offset > 0 {
+		query = query.Offset(int(offset))
+	}
+
+	iter := query.Documents(ctx)
+	defer iter.Stop()
+
 	for {
 		doc, err := iter.Next()
 		if err == iterator.Done {

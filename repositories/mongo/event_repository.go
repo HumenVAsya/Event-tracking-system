@@ -15,7 +15,7 @@ import (
 
 type EventRepository interface {
 	Insert(ctx context.Context, event *domain.Event) error
-	GetAll(ctx context.Context, opts *options.FindOptionsBuilder) ([]domain.Event, error)
+	GetAll(ctx context.Context, limit, offset int64) ([]domain.Event, error)
 	Delete(ctx context.Context, id string) error
 }
 
@@ -55,7 +55,8 @@ func (r *mongoEventRepo) Insert(ctx context.Context, event *domain.Event) error 
 	return err
 }
 
-func (r *mongoEventRepo) GetAll(ctx context.Context, opts *options.FindOptionsBuilder) ([]domain.Event, error) {
+func (r *mongoEventRepo) GetAll(ctx context.Context, limit, offset int64) ([]domain.Event, error) {
+	opts := options.Find().SetLimit(limit).SetSkip(offset)
 	cursor, err := r.collection.Find(ctx, bson.M{}, opts)
 	if err != nil {
 		return nil, err

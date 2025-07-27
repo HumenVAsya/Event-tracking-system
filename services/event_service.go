@@ -5,14 +5,13 @@ import (
 	"errors"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/mappers"
-	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"log"
 	"strings"
 	"time"
 
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
-	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
+	// mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
+	firestoreRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/firestore"
 )
 
 type EventService interface {
@@ -22,10 +21,10 @@ type EventService interface {
 }
 
 type eventService struct {
-	eventRepo mongoRepo.EventRepository
+	eventRepo firestoreRepo.EventRepository
 }
 
-func NewEventService(eventRepo mongoRepo.EventRepository) EventService {
+func NewEventService(eventRepo firestoreRepo.EventRepository) EventService {
 	return &eventService{
 		eventRepo: eventRepo,
 	}
@@ -63,8 +62,7 @@ func (s *eventService) CreateEvent(ctx context.Context, req *dto.CreateEventRequ
 }
 
 func (s *eventService) GetAllEvents(ctx context.Context, limit, offset int64) ([]dto.EventResponse, error) {
-	opts := options.Find().SetLimit(limit).SetSkip(offset).SetSort(bson.M{"timestamp": -1})
-	events, err := s.eventRepo.GetAll(ctx, opts)
+	events, err := s.eventRepo.GetAll(ctx, limit, offset)
 	if err != nil {
 		log.Printf("Error fetching events: %v", err)
 		return nil, err
