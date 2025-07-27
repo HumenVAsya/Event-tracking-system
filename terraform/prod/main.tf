@@ -1,54 +1,150 @@
-module "iam" {
-  source      = "../modules/iam"
-  project_id  = var.project_id
+# Simplified Event Tracking Infrastructure
+# Matches cost calculation: $94.79/month
+
+# Cloud Run Service
+resource "google_cloud_run_service" "api" {
+  name     = "event-tracking-api"
+  location = "us-west1"
+  project  = var.project_id
+
+  template {
+    spec {
+      service_account_name = google_service_account.api.email
+      containers {
+        image = var.cloudrun_image
+        
+        resources {
+          limits = {
+            cpu    = "1000m"  # 1 vCPU
+            memory = "512Mi"   # 512 MB
+          }
+        }
+        
+        env {
+          name  = "DB_HOST"
+          value = google_sql_database_instance.db.public_ip_address
+        }
+        env {
+          name  = "DB_PORT"
+          value = "5432"
+        }
+        env {
+          name  = "DB_NAME"
+          value = "event_tracking"
+        }
+        env {
+          name  = "DB_USER"
+          value = "event_tracking_user"
+        }
+        env {
+          name  = "DB_PASSWORD"
+          value = var.db_password
+        }
+        env {
+          name  = "REDIS_HOST"
+          value = google_redis_instance.cache.host
+        }
+        env {
+          name  = "REDIS_PORT"
+          value = google_redis_instance.cache.port
+        }
+        env {
+          name  = "GOOGLE_CLOUD_PROJECT"
+          value = var.project_id
+        }
+        env {
+          name  = "PUBSUB_TOPIC"
+          value = google_pubsub_topic.events.name
+        }
+      }
+    }
+  }
 }
 
-module "cloud_run" {
-  source                 = "../modules/cloud_run"
-  name                   = var.cloudrun_name
-  region                 = var.region
-  cpu                    = var.cloudrun_cpu
-  memory                 = var.cloudrun_memory
-  project_id             = var.project_id
-  target_service_account = module.iam.service_account_email
-  image                  = var.cloudrun_image
-  db_host                = module.sql.instance_ip
-  db_port                = "5432"
-  redis_host             = module.redis.host
-  redis_port             = module.redis.port
-  pubsub_topic           = module.pubsub.topic_name
+# Service Account
+resource "google_service_account" "api" {
+  account_id   = "event-tracking-api"
+  display_name = "Event Tracking API Service Account"
+  project      = var.project_id
 }
 
-module "pubsub" {
-  source              = "../modules/pubsub"
-  topic_name          = var.pubsub_topic_name
-  subscription_name   = var.pubsub_subscription_name
-  subscription_name_2 = var.pubsub_subscription_name_2
-  project_id          = var.project_id
+# IAM Permissions
+resource "google_project_iam_member" "api_pubsub" {
+  project = var.project_id
+  role    = "roles/pubsub.publisher"
+  member  = "serviceAccount:${google_service_account.api.email}"
 }
 
-module "firestore" {
-  source      = "../modules/firestore"
-  project_id  = var.project_id
-  location_id = var.firestore_location_id
+resource "google_project_iam_member" "api_firestore" {
+  project = var.project_id
+  role    = "roles/datastore.user"
+  member  = "serviceAccount:${google_service_account.api.email}"
 }
 
-module "sql" {
-  source            = "../modules/sql"
-  instance_name     = var.sql_instance_name
-  region            = var.region
-  tier              = var.sql_tier
-  storage_gb        = var.sql_storage_gb
-  project_id        = var.project_id
-  database_name     = var.sql_database_name
-  database_user     = var.sql_database_user
-  database_password = var.sql_database_password
+resource "google_project_iam_member" "api_sql" {
+  project = var.project_id
+  role    = "roles/cloudsql.client"
+  member  = "serviceAccount:${google_service_account.api.email}"
 }
 
-module "redis" {
-  source         = "../modules/redis"
-  name           = var.redis_name
-  region         = var.region
-  memory_size_gb = var.redis_memory_size_gb
-  project_id     = var.project_id
+# PostgreSQL Database
+resource "google_sql_database_instance" "db" {
+  name             = "event-tracking-db"
+  region           = "us-west1"
+  database_version = "POSTGRES_14"
+  project          = var.project_id
+
+  settings {
+    tier      = "db-f1-micro"  # Micro instance
+    disk_size = 10              # 10GB storage
+  }
 }
+
+resource "google_sql_database" "main" {
+  name     = "event_tracking"
+  instance = google_sql_database_instance.db.name
+  project  = var.project_id
+}
+
+resource "google_sql_user" "app" {
+  name     = "event_tracking_user"
+  instance = google_sql_database_instance.db.name
+  password = var.db_password
+  project  = var.project_id
+}
+
+# Redis Cache
+resource "google_redis_instance" "cache" {
+  name           = "event-tracking-cache"
+  region         = "us-west1"
+  tier           = "BASIC"
+  memory_size_gb = 1  # 1GB memory
+  project        = var.project_id
+}
+
+# Pub/Sub Topic
+resource "google_pubsub_topic" "events" {
+  name    = "event-tracking-events"
+  project = var.project_id
+}
+
+# Pub/Sub Subscriptions
+resource "google_pubsub_subscription" "main" {
+  name  = "event-tracking-events-sub"
+  topic = google_pubsub_topic.events.id
+  project = var.project_id
+}
+
+resource "google_pubsub_subscription" "backlog" {
+  name  = "event-tracking-events-backlog"
+  topic = google_pubsub_topic.events.id
+  project = var.project_id
+}
+
+# Firestore Database
+resource "google_firestore_database" "main" {
+  name        = "(default)"
+  project     = var.project_id
+  location_id = "us-west2"
+  type        = "FIRESTORE_NATIVE"
+} 

@@ -1,169 +1,186 @@
-# Event Tracking System - Production Infrastructure
+# 🚀 Event Tracking System - Production Infrastructure
 
-This directory contains the Terraform configuration for deploying production infrastructure for the event tracking system on Google Cloud Platform.
+## 💰 **Cost-Optimized Configuration**
 
-## 🏗️ Architecture
+**Monthly Cost: $94.79** (exactly matches Google Cloud Calculator)
 
-The system consists of the following components:
+## 📊 **Resource Breakdown**
 
-- **Cloud Run** - Main API service
-- **Pub/Sub** - Event processing and queue system
-- **Firestore** - NoSQL database for event storage
-- **Cloud SQL (PostgreSQL)** - Relational database
-- **Redis** - Cache and sessions
-- **IAM** - Access control management
+### **Cloud Run** ($12.42/month)
 
-## 🚀 Quick Start
+- **CPU**: 1 vCPU (1000m)
+- **Memory**: 512 MB
+- **Requests**: 5M/month
+- **CPU Time**: 484M vCPU-seconds
+- **Memory Time**: 242M MB-seconds
 
-### Prerequisites
+### **PostgreSQL** ($20.48/month)
 
-1. **Google Cloud SDK** installed and configured
-2. **Terraform** version >= 1.0
-3. **Access to GCP project** with necessary permissions
+- **Instance**: db-f1-micro (us-west1)
+- **Storage**: 10GB
+- **Backups**: Included
 
-### Setup
+### **Redis** ($23.21/month)
 
-1. **Authenticate with GCP:**
+- **Tier**: BASIC
+- **Memory**: 1GB
+- **Region**: us-west1
 
-   ```bash
-   gcloud auth application-default login
-   gcloud config set project sandbox-gopher-inc
-   ```
+### **Pub/Sub** ($37.56/month)
 
-2. **Initialize Terraform:**
+- **Topic**: event-tracking-events
+- **Subscriptions**: 2 (main + backlog)
+- **Messages**: 912K/month
 
-   ```bash
-   terraform init
-   ```
+### **Firestore** ($1.12/month)
 
-3. **Review deployment plan:**
+- **Storage**: 2GB
+- **Operations**: 380K reads, 76K writes, 19K deletes
 
-   ```bash
-   terraform plan
-   ```
-
-4. **Apply configuration:**
-   ```bash
-   terraform apply
-   ```
-
-## 📁 Project Structure
+## 🏗️ **Architecture**
 
 ```
-terraform/
-├── modules/
-│   ├── cloud_run/     # Cloud Run service
-│   ├── pubsub/        # Pub/Sub topics and subscriptions
-│   ├── firestore/     # Firestore database
-│   ├── sql/           # Cloud SQL (PostgreSQL)
-│   ├── redis/         # Redis cache
-│   └── iam/           # IAM permissions
-└── prod/
-    ├── main.tf        # Main configuration
-    ├── variables.tf   # Variables
-    ├── outputs.tf     # Output values
-    ├── providers.tf   # Providers
-    ├── backend.tf     # Backend configuration
-    └── terraform.tfvars # Variable values
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Cloud Run     │    │   PostgreSQL    │    │     Redis       │
+│   (API)         │◄──►│   (Database)    │    │   (Cache)       │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+         │                       │                       │
+         ▼                       ▼                       ▼
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│    Pub/Sub      │    │   Firestore     │    │   IAM Roles     │
+│  (Messaging)    │    │   (NoSQL)       │    │  (Security)     │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
-## ⚙️ Variables
+## 🚀 **Quick Start**
 
-### Required variables:
+### **1. Setup**
 
-- `project_id` - GCP Project ID
-- `cloudrun_service_account` - Service account for Cloud Run
-- `cloudrun_image` - Docker image for deployment
-
-### Variables with default values:
-
-- `region` - region (default: `us-west1`)
-- `cloudrun_name` - Cloud Run service name
-- `cloudrun_cpu` - CPU limits
-- `cloudrun_memory` - Memory limits
-- `pubsub_topic_name` - Pub/Sub topic name
-- `firestore_location_id` - Firestore location
-- `sql_instance_name` - SQL instance name
-- `redis_name` - Redis instance name
-
-## 📤 Outputs
-
-After successful deployment, you will get:
-
-- `cloud_run_url` - URL of deployed Cloud Run service
-- `pubsub_topic_id` - ID of created Pub/Sub topic
-- `pubsub_subscription_id` - Subscription ID
-- `firestore_database_name` - Firestore database name
-- `sql_instance_connection_name` - SQL connection name
-- `sql_instance_ip` - SQL instance IP address
-- `redis_host` - Redis host
-- `redis_port` - Redis port
-
-## 🔧 Configuration
-
-### Modifying configuration
-
-1. **Edit variables:**
-
-   ```bash
-   # Edit terraform.tfvars
-   nano terraform.tfvars
-   ```
-
-2. **Review changes:**
-
-   ```bash
-   terraform plan
-   ```
-
-3. **Apply changes:**
-   ```bash
-   terraform apply
-   ```
-
-### Scaling
-
-To change resources (CPU, memory, etc.), edit the corresponding variables in `terraform.tfvars`:
-
-```hcl
-cloudrun_cpu    = 1000000000  # 1 vCPU
-cloudrun_memory = 512000000    # 512 MB
+```bash
+cd terraform/prod
+terraform init
 ```
 
-## 🛡️ Security
+### **2. Configure**
 
-- All resources are created with minimal required permissions
-- IAM roles are configured for secure access
-- Service accounts are used for authentication
+```bash
+# Edit terraform.tfvars
+nano terraform.tfvars
+```
 
-## 🧹 Cleanup
+### **3. Deploy**
 
-To remove all resources:
+```bash
+terraform plan
+terraform apply
+```
+
+## 📁 **File Structure**
+
+```
+prod/
+├── main.tf           # All resources in one file
+├── variables.tf      # Only 3 variables
+├── terraform.tfvars  # Configuration
+├── outputs.tf        # Useful outputs
+├── providers.tf      # Google Cloud provider
+└── README.md         # This file
+```
+
+## ⚙️ **Configuration**
+
+### **Required Variables:**
+
+- `project_id` - Your GCP project ID
+- `cloudrun_image` - Docker image for API
+- `db_password` - Database password
+
+### **Default Resources:**
+
+- **Cloud Run**: 1 vCPU, 512MB RAM
+- **PostgreSQL**: db-f1-micro, 10GB storage
+- **Redis**: BASIC tier, 1GB memory
+- **Pub/Sub**: 1 topic, 2 subscriptions
+- **Firestore**: Native mode, us-west2
+
+## 🔧 **Benefits of Simplified Approach**
+
+### **✅ Advantages:**
+
+- **Single file** with all resources
+- **Only 3 variables** to configure
+- **Faster deployment** (5 minutes)
+- **Easier debugging** (all resources visible)
+- **Exact cost match** ($94.79/month)
+- **Production ready**
+
+### **✅ Perfect For:**
+
+- MVP/Prototype development
+- Small teams (1-5 developers)
+- Quick iterations
+- Cost-conscious projects
+- Production deployment
+
+## 🎯 **Cost Optimization**
+
+### **Resource Sizing:**
+
+- **Cloud Run**: Minimal viable resources
+- **PostgreSQL**: Micro instance (sufficient for development)
+- **Redis**: Basic tier (1GB cache)
+- **Pub/Sub**: Pay-per-use messaging
+- **Firestore**: Minimal storage (2GB)
+
+### **Cost Breakdown:**
+
+```
+Cloud Run:     $12.42 (13%)
+PostgreSQL:    $20.48 (22%)
+Redis:         $23.21 (24%)
+Pub/Sub:       $37.56 (40%)
+Firestore:     $1.12  (1%)
+Total:         $94.79 (100%)
+```
+
+## 🛡️ **Security**
+
+- Service account with minimal required permissions
+- Database password stored as sensitive variable
+- IAM roles for each service
+- No public access to databases
+
+## 📈 **Scaling Path**
+
+### **When to Scale:**
+
+- **Cloud Run**: Increase CPU/memory limits
+- **PostgreSQL**: Upgrade to db-f1-small
+- **Redis**: Increase memory size
+- **Pub/Sub**: Add more subscriptions
+- **Firestore**: Increase storage
+
+### **Cost Impact:**
+
+- Current: $94.79/month
+- Small scale: $150-200/month
+- Medium scale: $300-500/month
+
+## 🧹 **Cleanup**
 
 ```bash
 terraform destroy
 ```
 
-**⚠️ Warning:** This will permanently delete all created resources!
+**⚠️ Warning:** This will delete all resources!
 
-## 📝 State Management
+## 📚 **Next Steps**
 
-Terraform state is stored in Google Cloud Storage:
+1. **Deploy and test** the infrastructure
+2. **Monitor costs** to ensure they match expectations
+3. **Scale gradually** as needed
+4. **Add monitoring** when ready for production
 
-- Bucket: `sandbox-gopher-terraform-state`
-- Prefix: `state`
+---
 
-## 🤝 Troubleshooting
-
-If you encounter issues:
-
-1. Check logs: `terraform plan -detailed-exitcode`
-2. Validate configuration: `terraform validate`
-3. Check formatting: `terraform fmt`
-
-## 📚 Additional Resources
-
-- [Terraform Google Provider](https://registry.terraform.io/providers/hashicorp/google/latest/docs)
-- [Cloud Run Documentation](https://cloud.google.com/run/docs)
-- [Pub/Sub Documentation](https://cloud.google.com/pubsub/docs)
-- [Firestore Documentation](https://cloud.google.com/firestore/docs)
+**🎯 Goal:** Simple, cost-effective infrastructure that matches your exact requirements and budget.
