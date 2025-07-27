@@ -3,15 +3,18 @@ package main
 import (
 	"context"
 	"database/sql"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 	"net/http"
+
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 
 	_ "github.com/lib/pq"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/config"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/firestoredb"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/mongodb"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/server"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/firestore"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
@@ -41,8 +44,22 @@ func main() {
 		}
 	}()
 
+	// Firestore setup
+	firestoreClient := firestoredb.NewFireStoreClient(cfg.FireStore.ProjectID, appLogger)
+	fsClient, err := firestoreClient.Create(ctx)
+	if err != nil {
+		appLogger.Error("Failed to create Firestore client:", err)
+		return
+	}
+	defer func() {
+		if err := fsClient.Close(); err != nil {
+			appLogger.Error("Failed to close Firestore client", "error", err)
+		}
+	}()
+
 	// Repository layer
-	eventRepo := mongo.NewMongoEventRepository(mdb, appLogger)
+	// eventRepo := mongo.NewMongoEventRepository(mdb, appLogger)
+	eventRepo := firestore.NewFirestoreEventRepository(fsClient, appLogger)
 	statsRepo := mongo.NewMongoEventStatsRepository(mdb, appLogger)
 	projectRepo := postgres.NewPostgresProjectRepository(db, appLogger)
 

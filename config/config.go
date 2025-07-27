@@ -15,6 +15,7 @@ type Config struct {
 	Logger     Logger
 	Postgres   Postgres
 	MongoDB    MongoDB
+	FireStore  FireStore
 }
 
 type HTTPServer struct {
@@ -36,6 +37,11 @@ type MongoDB struct {
 	DatabaseName string
 }
 
+type FireStore struct {
+	FirestoreEmulatorHost string
+	ProjectID             string
+}
+
 func MustLoad() *Config {
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found or error loading it:", err)
@@ -55,6 +61,10 @@ func MustLoad() *Config {
 		MongoDB: MongoDB{
 			URI:          getEnv("MONGODB_URI", ""),
 			DatabaseName: getEnv("MONGODB_DATABASE", "event_tracking_system"),
+		},
+		FireStore: FireStore{
+			FirestoreEmulatorHost: getEnv("FIRESTORE_EMULATOR_HOST", "127.0.0.1:8886"),
+			ProjectID:             getEnv("FIRESTORE_PROJECT_ID", "my-test-project"),
 		},
 	}
 
