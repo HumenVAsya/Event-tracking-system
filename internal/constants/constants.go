@@ -1,11 +1,14 @@
 package constants
 
 const (
-	MaxPayloadSize       = 1 << 20
-	EventsCollectionName = "events"
-	ServerPort           = ":3000"
-	Postgres             = "postgres"
-
+	MaxPayloadSize        = 1 << 20
+	EventsCollectionName  = "events"
+	ServerPort            = ":3000"
+	Postgres              = "postgres"
+	DefaultLimit          = 100
+	MaxLimit              = 1000
+	DefaultOffset         = 0
+	MaxOffset             = 10000
 	InternalServerError   = "Internal Server Error"
 	InvalidRequestError   = "Invalid Request"
 	ValidationError       = "Validation Error"
