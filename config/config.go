@@ -15,6 +15,7 @@ type Config struct {
 	Logger     Logger
 	Postgres   Postgres
 	MongoDB    MongoDB
+	Redis	   Redis
 }
 
 type HTTPServer struct {
@@ -36,6 +37,10 @@ type MongoDB struct {
 	DatabaseName string
 }
 
+type Redis struct {
+	Password string
+}
+
 func MustLoad() *Config {
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found or error loading it:", err)
@@ -55,6 +60,9 @@ func MustLoad() *Config {
 		MongoDB: MongoDB{
 			URI:          getEnv("MONGODB_URI", ""),
 			DatabaseName: getEnv("MONGODB_DATABASE", "event_tracking_system"),
+		},
+		Redis: Redis{
+			Password: getEnv("REDIS_PASSWORD", ""),
 		},
 	}
 
