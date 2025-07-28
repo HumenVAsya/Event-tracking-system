@@ -16,6 +16,7 @@ type Config struct {
 	Postgres   Postgres
 	MongoDB    MongoDB
 	FireStore  FireStore
+	Redis	   Redis
 }
 
 type HTTPServer struct {
@@ -42,6 +43,10 @@ type FireStore struct {
 	ProjectID             string
 }
 
+type Redis struct {
+	Password string
+}
+
 func MustLoad() *Config {
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found or error loading it:", err)
@@ -65,6 +70,9 @@ func MustLoad() *Config {
 		FireStore: FireStore{
 			FirestoreEmulatorHost: getEnv("FIRESTORE_EMULATOR_HOST", "127.0.0.1:8886"),
 			ProjectID:             getEnv("FIRESTORE_PROJECT_ID", "my-test-project"),
+		},
+		Redis: Redis{
+			Password: getEnv("REDIS_PASSWORD", ""),
 		},
 	}
 
