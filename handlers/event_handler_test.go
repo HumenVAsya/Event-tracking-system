@@ -17,7 +17,7 @@ import (
 
 type mockEventService struct {
 	createEventFunc  func(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error)
-	getAllEventsFunc func(ctx context.Context) ([]dto.EventResponse, error)
+	getAllEventsFunc func(ctx context.Context, limit, offset int64) ([]dto.EventResponse, error)
 	deleteEventFunc  func(ctx context.Context, id string) error
 }
 
@@ -31,9 +31,9 @@ func (m *mockEventService) CreateEvent(ctx context.Context, req *dto.CreateEvent
 	}, nil
 }
 
-func (m *mockEventService) GetAllEvents(ctx context.Context) ([]dto.EventResponse, error) {
+func (m *mockEventService) GetAllEvents(ctx context.Context, limit, offset int64) ([]dto.EventResponse, error) {
 	if m.getAllEventsFunc != nil {
-		return m.getAllEventsFunc(ctx)
+		return m.getAllEventsFunc(ctx, limit, offset)
 	}
 	return []dto.EventResponse{}, nil
 }
@@ -137,7 +137,88 @@ func TestEventHandler_Handle(t *testing.T) {
 			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"properties must contain no more than 100 fields","instance":"/events"}`,
 		},
 		{
-			name:           "GET /events - success",
+			name:           "GET /events?limit=0 - invalid limit (too low)",
+			method:         http.MethodGet,
+			path:           "/events?limit=0",
+			body:           "",
+			mockService:    &mockEventService{},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"Limit must be between 1 and 1000","instance":"/events"}`,
+		},
+		{
+			name:           "GET /events?limit=1001 - invalid limit (too high)",
+			method:         http.MethodGet,
+			path:           "/events?limit=1001",
+			body:           "",
+			mockService:    &mockEventService{},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"Limit must be between 1 and 1000","instance":"/events"}`,
+		},
+		{
+			name:           "GET /events?limit=10 - valid limit",
+			method:         http.MethodGet,
+			path:           "/events?limit=10",
+			body:           "",
+			mockService:    &mockEventService{},
+			expectedStatus: http.StatusOK,
+			expectedBody:   `[]`,
+		},
+		{
+			name:           "GET /events?limit=abc - invalid limit (non-numeric)",
+			method:         http.MethodGet,
+			path:           "/events?limit=abc",
+			body:           "",
+			mockService:    &mockEventService{},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"Invalid limit parameter","instance":"/events"}`,
+		},
+		{
+			name:           "GET /events?offset=-1 - invalid offset (negative)",
+			method:         http.MethodGet,
+			path:           "/events?offset=-1",
+			body:           "",
+			mockService:    &mockEventService{},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"Offset must be between 0 and 10000","instance":"/events"}`,
+		},
+		{
+			name:           "GET /events?offset=10001 - invalid offset (too high)",
+			method:         http.MethodGet,
+			path:           "/events?offset=10001",
+			body:           "",
+			mockService:    &mockEventService{},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"Offset must be between 0 and 10000","instance":"/events"}`,
+		},
+		{
+			name:           "GET /events?offset=abc - invalid offset (non-numeric)",
+			method:         http.MethodGet,
+			path:           "/events?offset=abc",
+			body:           "",
+			mockService:    &mockEventService{},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"Invalid offset parameter","instance":"/events"}`,
+		},
+		{
+			name:           "GET /events?offset=5 - valid offset",
+			method:         http.MethodGet,
+			path:           "/events?offset=5",
+			body:           "",
+			mockService:    &mockEventService{},
+			expectedStatus: http.StatusOK,
+			expectedBody:   `[]`,
+		},
+		{
+			name:           "GET /events?limit=10&offset=5 - valid limit and offset",
+			method:         http.MethodGet,
+			path:           "/events?limit=10&offset=5",
+			body:           "",
+			mockService:    &mockEventService{},
+			expectedStatus: http.StatusOK,
+			expectedBody:   `[]`,
+		},
+		{
+			name:           "GET /events?limit=10&offset=0 - success",
 			method:         http.MethodGet,
 			path:           "/events",
 			body:           "",

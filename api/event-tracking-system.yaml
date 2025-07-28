@@ -133,6 +133,51 @@ components:
           required: [id, created_at, updated_at]
 paths:
   /events:
+    get:
+      tags:
+        - Events
+      summary: List all events
+      security:
+        - ApiKeyAuth: []
+      description: Retrieve a list of all events in the system.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 100
+          description: Maximum number of events to return (default is 100)
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 0
+          description: Offset for pagination (default is 0)
+      responses:
+        '200':
+          description: Successfully retrieved list of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventAndProjectCreateResponse'
+        '400':
+          description: Invalid query parameters (RFC 7807 Problem+JSON)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized (invalid API key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       tags:
         - Events

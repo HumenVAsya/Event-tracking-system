@@ -7,7 +7,10 @@ const (
 	Postgres             = "postgres"
 	RedisPort			 = ":6379"
 	RedisHost			 = "redis"
-
+	DefaultLimit          = 100
+	MaxLimit              = 1000
+	DefaultOffset         = 0
+	MaxOffset             = 10000
 	InternalServerError   = "Internal Server Error"
 	InvalidRequestError   = "Invalid Request"
 	ValidationError       = "Validation Error"

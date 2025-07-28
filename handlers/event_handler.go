@@ -5,7 +5,9 @@ import (
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 	errorModel "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
+	"log"
 	"net/http"
+	"strconv"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 )
@@ -49,8 +51,37 @@ func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 
 func (h *EventHandler) GetAllEvents(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	events, err := h.eventService.GetAllEvents(ctx)
+
+	query := r.URL.Query()
+	limit, err := parseQueryInt(query.Get("limit"), constants.DefaultLimit)
+
 	if err != nil {
+		log.Printf("Error parsing limit: %v", err)
+		errorModel.WriteError(w, r, http.StatusBadRequest, constants.ValidationError, "Invalid limit parameter")
+		return
+	}
+
+	if limit <= 0 || limit > constants.MaxLimit {
+		errorModel.WriteError(w, r, http.StatusBadRequest, constants.ValidationError, "Limit must be between 1 and 1000")
+		return
+	}
+
+	offset, err := parseQueryInt(query.Get("offset"), constants.DefaultOffset)
+
+	if err != nil {
+		log.Printf("Error parsing offset: %v", err)
+		errorModel.WriteError(w, r, http.StatusBadRequest, constants.ValidationError, "Invalid offset parameter")
+		return
+	}
+
+	if offset < 0 || offset > constants.MaxOffset {
+		errorModel.WriteError(w, r, http.StatusBadRequest, constants.ValidationError, "Offset must be between 0 and 10000")
+		return
+	}
+
+	events, err := h.eventService.GetAllEvents(ctx, limit, offset)
+	if err != nil {
+		log.Printf("Error fetching events: %v", err)
 		errorModel.WriteError(w, r, http.StatusInternalServerError, constants.InternalServerError, "Failed to fetch events")
 		return
 	}
@@ -105,4 +136,19 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	default:
 		errorModel.WriteError(w, r, http.StatusInternalServerError, constants.InternalServerError, "Failed to insert event")
 	}
+}
+
+func parseQueryInt(value string, defaultValue int64) (int64, error) {
+	if value == "" {
+		return defaultValue, nil
+	}
+
+	parsed, err := strconv.ParseInt(value, 10, 64)
+
+	if err != nil {
+		log.Printf("Error parsing query parameter: %v", err)
+		return 0, err
+	}
+
+	return parsed, nil
 }

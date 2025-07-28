@@ -5,6 +5,8 @@ import (
 	"errors"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/mappers"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"log"
 	"strings"
 	"time"
@@ -15,7 +17,7 @@ import (
 
 type EventService interface {
 	CreateEvent(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error)
-	GetAllEvents(ctx context.Context) ([]dto.EventResponse, error)
+	GetAllEvents(ctx context.Context, limit, offset int64) ([]dto.EventResponse, error)
 	DeleteEvent(ctx context.Context, id string) error
 }
 
@@ -60,8 +62,9 @@ func (s *eventService) CreateEvent(ctx context.Context, req *dto.CreateEventRequ
 	return mappers.MapDomainEventToCreateEventResponse(evt), nil
 }
 
-func (s *eventService) GetAllEvents(ctx context.Context) ([]dto.EventResponse, error) {
-	events, err := s.eventRepo.GetAll(ctx)
+func (s *eventService) GetAllEvents(ctx context.Context, limit, offset int64) ([]dto.EventResponse, error) {
+	opts := options.Find().SetLimit(limit).SetSkip(offset).SetSort(bson.M{"timestamp": -1})
+	events, err := s.eventRepo.GetAll(ctx, opts)
 	if err != nil {
 		log.Printf("Error fetching events: %v", err)
 		return nil, err
