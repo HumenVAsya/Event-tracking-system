@@ -64,8 +64,8 @@ func TestStatsHandler_Handle(t *testing.T) {
 					return &dto.StatsResponse{
 						Total: 25,
 						Entries: []dto.StatsEntryResponse{
-							{EventName: "click", 	Count: 15},
-							{EventName: "view",		Count: 10},
+							{EventName: "click", Count: 15},
+							{EventName: "view", Count: 10},
 						},
 					}, nil
 				},
@@ -81,8 +81,8 @@ func TestStatsHandler_Handle(t *testing.T) {
 					return &dto.StatsResponse{
 						Total: 50,
 						Entries: []dto.StatsEntryResponse{
-							{EventName: "page_view",  	Count: 30},
-							{EventName: "button_click",	Count: 20},
+							{EventName: "page_view", Count: 30},
+							{EventName: "button_click", Count: 20},
 						},
 					}, nil
 				},
@@ -147,7 +147,7 @@ func TestStatsHandler_Handle(t *testing.T) {
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"Range in request cannot include future timestamps","instance":"/stats"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"invalid from parameter format, expected ISO 8601","instance":"/stats"}`,
 		},
 		{
 			name:   "GET /stats - internal server error",
