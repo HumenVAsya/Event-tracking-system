@@ -5,6 +5,8 @@ const (
 	EventsCollectionName = "events"
 	ServerPort           = ":3000"
 	Postgres             = "postgres"
+	RedisPort			 = ":6379"
+	RedisHost			 = "reids"
 
 	InternalServerError   = "Internal Server Error"
 	InvalidRequestError   = "Invalid Request"

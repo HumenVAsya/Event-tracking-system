@@ -46,7 +46,7 @@ func main() {
 
 	//Redis setup
 	rdb := redis.NewClient(&redis.Options{
-		Addr:     "redis:6379",
+		Addr:     constants.RedisHost + constants.RedisPort,
 		Password: cfg.Redis.Password,
 		DB:       0,
 	})
