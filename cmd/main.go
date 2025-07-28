@@ -6,6 +6,7 @@ import (
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 	"net/http"
 
+	"github.com/go-redis/redis/v8"
 	_ "github.com/lib/pq"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/config"
@@ -14,7 +15,9 @@ import (
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/server"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/cache/redis"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 )
 
 func main() {
@@ -41,6 +44,27 @@ func main() {
 		}
 	}()
 
+	//Redis setup
+	rdb := redis.NewClient(&redis.Options{
+		Addr:     constants.RedisHost + constants.RedisPort,
+		Password: cfg.Redis.Password,
+		DB:       0,
+	})
+	
+	_, err = rdb.Ping(ctx).Result()
+	if err != nil {
+		appLogger.Error("Could not connect to Redis: %v", err)
+	}
+	
+	statsCache := cache.NewRedisCache[dto.StatsResponse](rdb, "stats", appLogger)
+	defer func() {
+		err := statsCache.Close(ctx)
+		if err != nil {
+			appLogger.Error("Error closing cache: %v", err)
+		}
+	}()
+	statsCacheService := services.NewRedisStatsCacheService(statsCache)
+
 	// Repository layer
 	eventRepo := mongo.NewMongoEventRepository(mdb, appLogger)
 	statsRepo := mongo.NewMongoEventStatsRepository(mdb, appLogger)
@@ -49,7 +73,7 @@ func main() {
 	// Service layer
 	eventService := services.NewEventService(eventRepo)
 	projectService := services.NewProjectService(projectRepo)
-	statsService := services.NewStatsService(statsRepo)
+	statsService := services.NewStatsService(statsRepo, statsCacheService, appLogger)
 
 	srv := server.NewServer(appLogger, eventService, projectService, statsService)
 

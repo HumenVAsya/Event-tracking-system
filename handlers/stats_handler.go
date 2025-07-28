@@ -9,7 +9,6 @@ import (
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/utils/helpers"
 	"net/http"
-	"strconv"
 	"strings"
 )
 
@@ -46,41 +45,12 @@ func (h *StatsHandler) GetStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	eventName := r.URL.Query().Get("event_name")
-	groupBy := r.URL.Query().Get("group_by")
-
-	if groupBy != "" && groupBy != "event_type" && groupBy != "date" {
-		errorModel.WriteError(w, r, http.StatusBadRequest, constants.BadRequestError, "group_by must be either 'event_type' or 'date'")
-		return
-	}
-
-	limit := 100
-	if limitStr := r.URL.Query().Get("limit"); limitStr != "" {
-		if parsed, err := strconv.Atoi(limitStr); err != nil || parsed < 0 {
-			errorModel.WriteError(w, r, http.StatusBadRequest, constants.BadRequestError, "invalid limit parameter")
-			return
-		} else {
-			limit = parsed
-		}
-	}
-
-	offset := 0
-	if offsetStr := r.URL.Query().Get("offset"); offsetStr != "" {
-		if parsed, err := strconv.Atoi(offsetStr); err != nil || parsed < 0 {
-			errorModel.WriteError(w, r, http.StatusBadRequest, constants.BadRequestError, "invalid offset parameter")
-			return
-		} else {
-			offset = parsed
-		}
-	}
 
 	statsReq := &dto.GetStatsRequest{
 		ProjectID: projectID,
-		StartTime: timeParams.StartTime,
-		EndTime:   timeParams.EndTime,
+		From: timeParams.From,
+		To:   timeParams.To,
 		EventName: eventName,
-		GroupBy:   groupBy,
-		Limit:     limit,
-		Offset:    offset,
 	}
 
 	ctx := r.Context()
@@ -91,6 +61,8 @@ func (h *StatsHandler) GetStats(w http.ResponseWriter, r *http.Request) {
 			errorModel.WriteError(w, r, http.StatusNotFound, constants.NotFoundError, "Project not found")
 		case errors.Is(err, errorModel.ErrInvalidProjectID):
 			errorModel.WriteError(w, r, http.StatusBadRequest, constants.BadRequestError, "Invalid project_id format")
+		case errors.Is(err, errorModel.ErrTimestampInFuture):
+			errorModel.WriteError(w, r, http.StatusBadRequest, constants.BadRequestError, "Range in request cannot include future timestamps")
 		default:
 			errorModel.WriteError(w, r, http.StatusInternalServerError, constants.InternalServerError, "Failed to fetch stats")
 		}

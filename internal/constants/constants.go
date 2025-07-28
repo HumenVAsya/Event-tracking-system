@@ -1,10 +1,12 @@
 package constants
 
 const (
-	MaxPayloadSize        = 1 << 20
-	EventsCollectionName  = "events"
-	ServerPort            = ":3000"
-	Postgres              = "postgres"
+	MaxPayloadSize       = 1 << 20
+	EventsCollectionName = "events"
+	ServerPort           = ":3000"
+	Postgres             = "postgres"
+	RedisPort			 = ":6379"
+	RedisHost			 = "redis"
 	DefaultLimit          = 100
 	MaxLimit              = 1000
 	DefaultOffset         = 0

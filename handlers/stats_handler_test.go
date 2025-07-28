@@ -23,15 +23,13 @@ func (m *mockStatsService) GetStats(ctx context.Context, req *dto.GetStatsReques
 	return m.getStatsFunc(ctx, req)
 }
 
-func ptr(s string) *string { return &s }
-
 func TestStatsHandler_Handle(t *testing.T) {
 	projectID := uuid.New().String()
-	startTime := time.Now().Add(-24 * time.Hour).Format(time.RFC3339)
-	endTime := time.Now().Format(time.RFC3339)
+	from := time.Now().Add(-24 * time.Hour).Format(time.RFC3339)
+	to := time.Now().Format(time.RFC3339)
 
-	startTimeEncoded := url.QueryEscape(startTime)
-	endTimeEncoded := url.QueryEscape(endTime)
+	fromEncoded := url.QueryEscape(from)
+	toEncoded := url.QueryEscape(to)
 
 	tests := []struct {
 		name           string
@@ -58,19 +56,16 @@ func TestStatsHandler_Handle(t *testing.T) {
 		{
 			name:   "GET /stats - success with all parameters",
 			method: http.MethodGet,
-			path:   "/stats?project_id=" + projectID + "&start_time=" + startTimeEncoded + "&end_time=" + endTimeEncoded + "&event_name=click&group_by=event_type&limit=50&offset=10",
+			path:   "/stats?project_id=" + projectID + "&from=" + fromEncoded + "&to=" + toEncoded + "&event_name=click",
 			mockService: &mockStatsService{
 				getStatsFunc: func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
-					t.Logf("Received request: ProjectID=%s, StartTime=%v, EndTime=%v, EventName=%s, GroupBy=%s, Limit=%d, Offset=%d",
-						req.ProjectID, req.StartTime, req.EndTime, req.EventName, req.GroupBy, req.Limit, req.Offset)
-
-					period1, _ := time.Parse(time.RFC3339, "2025-07-21T10:00:00Z")
-					period2, _ := time.Parse(time.RFC3339, "2025-07-21T11:00:00Z")
+					t.Logf("Received request: ProjectID=%s, From=%v, To=%v, EventName=%s",
+						req.ProjectID, req.From, req.To, req.EventName)
 					return &dto.StatsResponse{
 						Total: 25,
 						Entries: []dto.StatsEntryResponse{
-							{ProjectID: projectID, EventName: ptr("click"), Period: period1, Count: 15},
-							{ProjectID: projectID, EventName: ptr("view"), Period: period2, Count: 10},
+							{EventName: "click", 	Count: 15},
+							{EventName: "view",		Count: 10},
 						},
 					}, nil
 				},
@@ -78,18 +73,16 @@ func TestStatsHandler_Handle(t *testing.T) {
 			expectedStatus: http.StatusOK,
 		},
 		{
-			name:   "GET /stats - success with group_by=date",
+			name:   "GET /stats - success",
 			method: http.MethodGet,
-			path:   "/stats?project_id=" + projectID + "&group_by=date",
+			path:   "/stats?project_id=" + projectID,
 			mockService: &mockStatsService{
 				getStatsFunc: func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
-					period1, _ := time.Parse(time.RFC3339, "2025-07-21T00:00:00Z")
-					period2, _ := time.Parse(time.RFC3339, "2025-07-20T00:00:00Z")
 					return &dto.StatsResponse{
 						Total: 50,
 						Entries: []dto.StatsEntryResponse{
-							{ProjectID: projectID, EventName: ptr("page_view"), Period: period1, Count: 30},
-							{ProjectID: projectID, EventName: ptr("button_click"), Period: period2, Count: 20},
+							{EventName: "page_view",  	Count: 30},
+							{EventName: "button_click",	Count: 20},
 						},
 					}, nil
 				},
@@ -105,60 +98,20 @@ func TestStatsHandler_Handle(t *testing.T) {
 			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"project_id is required","instance":"/stats"}`,
 		},
 		{
-			name:           "GET /stats - invalid start_time format",
+			name:           "GET /stats - invalid from parameter format",
 			method:         http.MethodGet,
-			path:           "/stats?project_id=" + projectID + "&start_time=invalid-date",
+			path:           "/stats?project_id=" + projectID + "&from=invalid-date",
 			mockService:    &mockStatsService{},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"invalid start_time format, expected ISO 8601","instance":"/stats"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"invalid from parameter format, expected ISO 8601","instance":"/stats"}`,
 		},
 		{
-			name:           "GET /stats - invalid end_time format",
+			name:           "GET /stats - invalid to parameter format",
 			method:         http.MethodGet,
-			path:           "/stats?project_id=" + projectID + "&end_time=invalid-date",
+			path:           "/stats?project_id=" + projectID + "&to=invalid-date",
 			mockService:    &mockStatsService{},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"invalid end_time format, expected ISO 8601","instance":"/stats"}`,
-		},
-		{
-			name:           "GET /stats - invalid group_by value",
-			method:         http.MethodGet,
-			path:           "/stats?project_id=" + projectID + "&group_by=invalid",
-			mockService:    &mockStatsService{},
-			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"group_by must be either 'event_type' or 'date'","instance":"/stats"}`,
-		},
-		{
-			name:           "GET /stats - invalid limit parameter",
-			method:         http.MethodGet,
-			path:           "/stats?project_id=" + projectID + "&limit=invalid",
-			mockService:    &mockStatsService{},
-			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"invalid limit parameter","instance":"/stats"}`,
-		},
-		{
-			name:           "GET /stats - negative limit parameter",
-			method:         http.MethodGet,
-			path:           "/stats?project_id=" + projectID + "&limit=-10",
-			mockService:    &mockStatsService{},
-			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"invalid limit parameter","instance":"/stats"}`,
-		},
-		{
-			name:           "GET /stats - invalid offset parameter",
-			method:         http.MethodGet,
-			path:           "/stats?project_id=" + projectID + "&offset=invalid",
-			mockService:    &mockStatsService{},
-			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"invalid offset parameter","instance":"/stats"}`,
-		},
-		{
-			name:           "GET /stats - negative offset parameter",
-			method:         http.MethodGet,
-			path:           "/stats?project_id=" + projectID + "&offset=-5",
-			mockService:    &mockStatsService{},
-			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"invalid offset parameter","instance":"/stats"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"invalid to parameter format, expected ISO 8601","instance":"/stats"}`,
 		},
 		{
 			name:   "GET /stats - project not found",
@@ -183,6 +136,18 @@ func TestStatsHandler_Handle(t *testing.T) {
 			},
 			expectedStatus: http.StatusBadRequest,
 			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"Invalid project_id format","instance":"/stats"}`,
+		},
+		{
+			name:   "GET /stats - invalid timestamp from future",
+			method: http.MethodGet,
+			path:   "/stats?project_id=" + projectID + "&from=" + time.Now().Format(time.RFC3339) + "&to=" + (time.Now().Add(24 * time.Hour)).Format(time.RFC3339),
+			mockService: &mockStatsService{
+				getStatsFunc: func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
+					return nil, errorResponse.ErrTimestampInFuture
+				},
+			},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"Range in request cannot include future timestamps","instance":"/stats"}`,
 		},
 		{
 			name:   "GET /stats - internal server error",
