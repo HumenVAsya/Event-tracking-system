@@ -6,7 +6,7 @@ const (
 	ServerPort           = ":3000"
 	Postgres             = "postgres"
 	RedisPort			 = ":6379"
-	RedisHost			 = "reids"
+	RedisHost			 = "redis"
 
 	InternalServerError   = "Internal Server Error"
 	InvalidRequestError   = "Invalid Request"
