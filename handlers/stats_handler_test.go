@@ -25,8 +25,9 @@ func (m *mockStatsService) GetStats(ctx context.Context, req *dto.GetStatsReques
 
 func TestStatsHandler_Handle(t *testing.T) {
 	projectID := uuid.New().String()
-	from := time.Now().Add(-24 * time.Hour).Format(time.RFC3339)
-	to := time.Now().Format(time.RFC3339)
+	now := time.Now()
+	from := now.Format(time.RFC3339)
+	to := now.Add(24 * time.Hour).Format(time.RFC3339)
 
 	fromEncoded := url.QueryEscape(from)
 	toEncoded := url.QueryEscape(to)
@@ -140,14 +141,14 @@ func TestStatsHandler_Handle(t *testing.T) {
 		{
 			name:   "GET /stats - invalid timestamp from future",
 			method: http.MethodGet,
-			path:   "/stats?project_id=" + projectID + "&from=" + time.Now().Format(time.RFC3339) + "&to=" + (time.Now().Add(24 * time.Hour)).Format(time.RFC3339),
+			path:   "/stats?project_id=" + projectID + "&from=" + url.QueryEscape(from) + "&to=" + url.QueryEscape(to),
 			mockService: &mockStatsService{
 				getStatsFunc: func(ctx context.Context, req *dto.GetStatsRequest) (*dto.StatsResponse, error) {
 					return nil, errorResponse.ErrTimestampInFuture
 				},
 			},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"invalid from parameter format, expected ISO 8601","instance":"/stats"}`,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Bad Request","status":400,"detail":"Range in request cannot include future timestamps","instance":"/stats"}`,
 		},
 		{
 			name:   "GET /stats - internal server error",
