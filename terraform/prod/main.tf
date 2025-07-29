@@ -1,7 +1,3 @@
-# Simplified Event Tracking Infrastructure
-# Matches cost calculation: $94.79/month
-
-# Cloud Run Service
 resource "google_cloud_run_service" "api" {
   name     = "event-tracking-api"
   location = "us-west1"
@@ -147,4 +143,44 @@ resource "google_firestore_database" "main" {
   project     = var.project_id
   location_id = "us-west2"
   type        = "FIRESTORE_NATIVE"
+} 
+
+resource "google_project_service" "run" {
+  project = var.project_id
+  service = "run.googleapis.com"
+}
+
+resource "google_project_service" "sql" {
+  project = var.project_id
+  service = "sqladmin.googleapis.com"
+}
+
+resource "google_project_service" "redis" {
+  project = var.project_id
+  service = "redis.googleapis.com"
+}
+
+resource "google_project_service" "pubsub" {
+  project = var.project_id
+  service = "pubsub.googleapis.com"
+}
+
+resource "google_project_service" "firestore" {
+  project = var.project_id
+  service = "firestore.googleapis.com"
+}
+
+resource "google_project_service" "logging" {
+  project = var.project_id
+  service = "logging.googleapis.com"
+}
+
+resource "google_project_service" "secretmanager" {
+  project = var.project_id
+  service = "secretmanager.googleapis.com"
+}
+
+resource "google_project_service" "compute" {
+  project = var.project_id
+  service = "compute.googleapis.com"
 } 

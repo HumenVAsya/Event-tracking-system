@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"database/sql"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 	"net/http"
+	"os"
+
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 
 	_ "github.com/lib/pq"
 
@@ -53,8 +55,15 @@ func main() {
 
 	srv := server.NewServer(appLogger, eventService, projectService, statsService)
 
-	appLogger.Info("Server is running on http://localhost:3000")
-	if err := http.ListenAndServe(constants.ServerPort, srv.Handler); err != nil {
+	// Замість constants.ServerPort беремо порт із змінної середовища
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	addr := ":" + port
+
+	appLogger.Info("Server is running on http://localhost" + addr)
+	if err := http.ListenAndServe(addr, srv.Handler); err != nil {
 		appLogger.Error("Server failed to start", "error", err)
 	}
 

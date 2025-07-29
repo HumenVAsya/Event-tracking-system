@@ -12,7 +12,7 @@ variable "cloudrun_image" {
 }
 
 variable "db_password" {
-  description = "Database password"
+  description = "Database34433f)password"
   type        = string
   sensitive   = true
 } 
