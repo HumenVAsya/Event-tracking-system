@@ -8,8 +8,6 @@ import (
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
-
 	"github.com/go-redis/redis/v8"
 	_ "github.com/lib/pq"
 
