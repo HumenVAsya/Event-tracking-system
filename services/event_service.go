@@ -27,7 +27,7 @@ type eventService struct {
 	projectRepo postgres.ProjectRepository
 }
 
-func NewEventService(eventRepo mongoRepo.EventRepository, projectRepo postgres.ProjectRepository) EventService {
+func NewEventService(eventRepo firestoreRepo.EventRepository, projectRepo postgres.ProjectRepository) EventService {
 	return &eventService{
 		eventRepo:   eventRepo,
 		projectRepo: projectRepo,
