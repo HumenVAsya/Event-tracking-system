@@ -3,8 +3,10 @@ package services
 import (
 	"context"
 	"errors"
+	"github.com/google/uuid"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/mappers"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
 	"log"
 	"strings"
 	"time"
@@ -21,12 +23,14 @@ type EventService interface {
 }
 
 type eventService struct {
-	eventRepo firestoreRepo.EventRepository
+	eventRepo   firestoreRepo.EventRepository
+	projectRepo postgres.ProjectRepository
 }
 
-func NewEventService(eventRepo firestoreRepo.EventRepository) EventService {
+func NewEventService(eventRepo mongoRepo.EventRepository, projectRepo postgres.ProjectRepository) EventService {
 	return &eventService{
-		eventRepo: eventRepo,
+		eventRepo:   eventRepo,
+		projectRepo: projectRepo,
 	}
 }
 
@@ -50,6 +54,21 @@ func (s *eventService) CreateEvent(ctx context.Context, req *dto.CreateEventRequ
 
 	if len(req.Properties) > 100 {
 		return nil, errorResponse.ErrTooManyProperties
+	}
+
+	projectId, err := uuid.Parse(req.ProjectId)
+	if err != nil {
+		return nil, errorResponse.ErrInvalidProjectID
+	}
+
+	exists, err := s.projectRepo.Exists(ctx, projectId)
+
+	if err != nil {
+		return nil, err
+	}
+
+	if !exists {
+		return nil, errorResponse.ErrProjectNotFound
 	}
 
 	evt := mappers.MapCreateEventRequestToDomain(req)

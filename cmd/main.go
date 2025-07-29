@@ -11,6 +11,8 @@ import (
 	_ "github.com/lib/pq"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/config"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/cache/redis"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/firestoredb"
 	// "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/mongodb"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
@@ -18,9 +20,7 @@ import (
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/firestore"
 	// "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/cache/redis"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 )
 
 func main() {
@@ -66,12 +66,12 @@ func main() {
 		Password: cfg.Redis.Password,
 		DB:       0,
 	})
-	
+
 	_, err = rdb.Ping(ctx).Result()
 	if err != nil {
 		appLogger.Error("Could not connect to Redis: %v", err)
 	}
-	
+
 	statsCache := cache.NewRedisCache[dto.StatsResponse](rdb, "stats", appLogger)
 	defer func() {
 		err := statsCache.Close(ctx)
@@ -89,7 +89,7 @@ func main() {
 	projectRepo := postgres.NewPostgresProjectRepository(db, appLogger)
 
 	// Service layer
-	eventService := services.NewEventService(eventRepo)
+	eventService := services.NewEventService(eventRepo, projectRepo)
 	projectService := services.NewProjectService(projectRepo)
 	statsService := services.NewStatsService(statsRepo, statsCacheService, appLogger)
 
