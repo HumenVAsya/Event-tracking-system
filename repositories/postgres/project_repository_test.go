@@ -142,6 +142,41 @@ func TestGetByID(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
+func TestExists(t *testing.T) {
+	db, mock, _ := sqlmock.New()
+	defer dbCloseWithCheck(db)
+
+	repo := NewPostgresProjectRepository(db, &MockLogger{})
+	projectID := uuid.New()
+
+	mock.ExpectQuery(`SELECT EXISTS\(SELECT 1 FROM projects WHERE id = \$1\)`).
+		WithArgs(projectID).
+		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
+
+	exists, err := repo.Exists(context.Background(), projectID)
+	assert.NoError(t, err)
+	assert.True(t, exists)
+	assert.NoError(t, mock.ExpectationsWereMet())
+
+	mock.ExpectQuery(`SELECT EXISTS\(SELECT 1 FROM projects WHERE id = \$1\)`).
+		WithArgs(projectID).
+		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(false))
+
+	exists, err = repo.Exists(context.Background(), projectID)
+	assert.NoError(t, err)
+	assert.False(t, exists)
+	assert.NoError(t, mock.ExpectationsWereMet())
+
+	mock.ExpectQuery(`SELECT EXISTS\(SELECT 1 FROM projects WHERE id = \$1\)`).
+		WithArgs(projectID).
+		WillReturnError(sql.ErrConnDone)
+
+	exists, err = repo.Exists(context.Background(), projectID)
+	assert.Error(t, err)
+	assert.False(t, exists)
+	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
 func dbCloseWithCheck(db *sql.DB) func() {
 	return func() {
 		if err := db.Close(); err != nil {
