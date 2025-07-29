@@ -41,6 +41,7 @@ func (s *statsService) GetStats(ctx context.Context, req *dto.GetStatsRequest) (
 	}
 
 	hasTimestamps := req.From != nil && req.To != nil
+	hasName := req.EventName != ""
 
 	var key string
 
@@ -59,7 +60,7 @@ func (s *statsService) GetStats(ctx context.Context, req *dto.GetStatsRequest) (
 	var events []domain.Event
 	var err error
 
-	if hasTimestamps {
+	if hasTimestamps || hasName {
 		events, err = s.statsRepo.GetEventsWithFilters(ctx, req.ProjectID, req.From, req.To, req.EventName)
 	} else {
 		events, err = s.statsRepo.GetEventsByProjectID(ctx, req.ProjectID)

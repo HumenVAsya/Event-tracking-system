@@ -10,6 +10,15 @@ if [ ! -f firebase.json ]; then
     "firestore": {
       "host": "0.0.0.0",
       "port": 8080
+    },
+    "ui": {
+      "host": "0.0.0.0",
+      "port": 4000,
+      "enabled": true
+    },
+    "hub": {
+      "host": "0.0.0.0",
+      "port": 4400
     }
   }
 }

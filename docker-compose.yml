@@ -101,6 +101,8 @@ services:
     restart: always
     ports:
       - "8080:8080" 
+      - "4000:4000"  # Emulator UI
+      - "9150:9150"  # Emulator UI websocket
     environment:
       FIRESTORE_EMULATOR_HOST: "0.0.0.0:8080"
       FIREBASE_PROJECT: "my-test-project"
