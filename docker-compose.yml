@@ -1,33 +1,4 @@
 services:
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: go-server
-    restart: always
-    depends_on:
-      mongo:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      firestore_emulator: 
-        condition: service_started
-    ports:
-      - "3000:3000"
-    env_file:
-      - ./.env
-    environment:
-      MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017
-      PG_CONN_STRING: ${PG_CONN_STRING}
-      FIRESTORE_EMULATOR_HOST: firestore_emulator:8080 
-      FIRESTORE_PROJECT_ID: my-test-project
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
   mongo:
     image: mongo:7.0
     container_name: mongodb
