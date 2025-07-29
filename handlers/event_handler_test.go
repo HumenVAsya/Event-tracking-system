@@ -137,6 +137,32 @@ func TestEventHandler_Handle(t *testing.T) {
 			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"properties must contain no more than 100 fields","instance":"/events"}`,
 		},
 		{
+			name:   "POST /events - invalid project_id format",
+			method: http.MethodPost,
+			path:   "/events",
+			body:   `{"event_name":"test_event","project_id":"invalid-uuid-format"}`,
+			mockService: &mockEventService{
+				createEventFunc: func(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error) {
+					return nil, errorModel.ErrInvalidProjectID
+				},
+			},
+			expectedStatus: http.StatusBadRequest,
+			expectedBody:   `{"type":"https://httpstatuses.com/400","title":"Validation Error","status":400,"detail":"Invalid project_id format","instance":"/events"}`,
+		},
+		{
+			name:   "POST /events - project not found",
+			method: http.MethodPost,
+			path:   "/events",
+			body:   `{"event_name":"test_event","project_id":"` + uuid + `"}`,
+			mockService: &mockEventService{
+				createEventFunc: func(ctx context.Context, req *dto.CreateEventRequest) (*dto.EventCreateResponse, error) {
+					return nil, errorModel.ErrProjectNotFound
+				},
+			},
+			expectedStatus: http.StatusNotFound,
+			expectedBody:   `{"type":"https://httpstatuses.com/404","title":"Not Found","status":404,"detail":"Project not found","instance":"/events"}`,
+		},
+		{
 			name:           "GET /events?limit=0 - invalid limit (too low)",
 			method:         http.MethodGet,
 			path:           "/events?limit=0",

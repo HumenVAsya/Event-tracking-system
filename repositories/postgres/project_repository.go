@@ -18,6 +18,7 @@ type ProjectRepository interface {
 	GetByOwnerId(ctx context.Context, ownerId uuid.UUID, p *postgres.Pagination) ([]*domain.Project, error)
 	Insert(ctx context.Context, p *domain.Project) error
 	Update(ctx context.Context, projectId uuid.UUID, p *domain.Project) error
+	Exists(ctx context.Context, projectId uuid.UUID) (bool, error)
 }
 
 type PostgresProjectRepository struct {
@@ -193,4 +194,16 @@ func closeRows(rows *sql.Rows) {
 		// Log the error but do not return it, as this is a cleanup function
 		log.Printf("Failed to close rows: %v", err)
 	}
+}
+
+// Exists function to check if a project exists by ID
+func (r *PostgresProjectRepository) Exists(ctx context.Context, projectId uuid.UUID) (bool, error) {
+	query := `SELECT EXISTS(SELECT 1 FROM projects WHERE id = $1)`
+	var exists bool
+	err := r.db.QueryRowContext(ctx, query, projectId).Scan(&exists)
+	if err != nil {
+		r.logger.Error("failed to check if project exists", "error", err, "projectID", projectId)
+		return false, err
+	}
+	return exists, nil
 }

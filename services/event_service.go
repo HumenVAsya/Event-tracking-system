@@ -3,16 +3,17 @@ package services
 import (
 	"context"
 	"errors"
+	"github.com/google/uuid"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/mappers"
-	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
 	"log"
 	"strings"
 	"time"
 
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
-	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
+	// mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
+	firestoreRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/firestore"
 )
 
 type EventService interface {
@@ -22,12 +23,14 @@ type EventService interface {
 }
 
 type eventService struct {
-	eventRepo mongoRepo.EventRepository
+	eventRepo   firestoreRepo.EventRepository
+	projectRepo postgres.ProjectRepository
 }
 
-func NewEventService(eventRepo mongoRepo.EventRepository) EventService {
+func NewEventService(eventRepo firestoreRepo.EventRepository, projectRepo postgres.ProjectRepository) EventService {
 	return &eventService{
-		eventRepo: eventRepo,
+		eventRepo:   eventRepo,
+		projectRepo: projectRepo,
 	}
 }
 
@@ -53,6 +56,21 @@ func (s *eventService) CreateEvent(ctx context.Context, req *dto.CreateEventRequ
 		return nil, errorResponse.ErrTooManyProperties
 	}
 
+	projectId, err := uuid.Parse(req.ProjectId)
+	if err != nil {
+		return nil, errorResponse.ErrInvalidProjectID
+	}
+
+	exists, err := s.projectRepo.Exists(ctx, projectId)
+
+	if err != nil {
+		return nil, err
+	}
+
+	if !exists {
+		return nil, errorResponse.ErrProjectNotFound
+	}
+
 	evt := mappers.MapCreateEventRequestToDomain(req)
 
 	if err := s.eventRepo.Insert(ctx, evt); err != nil {
@@ -63,8 +81,7 @@ func (s *eventService) CreateEvent(ctx context.Context, req *dto.CreateEventRequ
 }
 
 func (s *eventService) GetAllEvents(ctx context.Context, limit, offset int64) ([]dto.EventResponse, error) {
-	opts := options.Find().SetLimit(limit).SetSkip(offset).SetSort(bson.M{"timestamp": -1})
-	events, err := s.eventRepo.GetAll(ctx, opts)
+	events, err := s.eventRepo.GetAll(ctx, limit, offset)
 	if err != nil {
 		log.Printf("Error fetching events: %v", err)
 		return nil, err

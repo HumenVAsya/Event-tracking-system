@@ -20,6 +20,25 @@ sudo docker compose down --volumes --remove-orphans \
 && sudo docker compose up
 ```
 
+## Run Firestore Locally (Development Purposes Only)
+
+To run Firestore locally for development purposes, you can use the Firestore emulator. Make sure you have the Google Cloud SDK installed and configured. You can follow the instructions here:
+https://cloud.google.com/firestore/native/docs/emulator
+
+Add environment variable `FIRESTORE_EMULATOR_HOST` to your `.env` file:
+
+```
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8886
+```
+
+To start the Firestore emulator, use the following command:
+
+```bash
+gcloud emulators firestore start --host-port=127.0.0.1:8886
+```
+> **⚠️ Troubleshooting Tip:**  
+> If you encounter any issues, try changing the port to one that is not currently in use.
+
 ## Event generator
 
 Use the following command to run cli event generator:

@@ -133,6 +133,10 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 		errorModel.WriteError(w, r, http.StatusBadRequest, constants.ValidationError, "timestamp is too far in the past")
 	case errorModel.ErrTooManyProperties:
 		errorModel.WriteError(w, r, http.StatusBadRequest, constants.ValidationError, "properties must contain no more than 100 fields")
+	case errorModel.ErrInvalidProjectID:
+		errorModel.WriteError(w, r, http.StatusBadRequest, constants.ValidationError, "Invalid project_id format")
+	case errorModel.ErrProjectNotFound:
+		errorModel.WriteError(w, r, http.StatusNotFound, constants.NotFoundError, "Project not found")
 	default:
 		errorModel.WriteError(w, r, http.StatusInternalServerError, constants.InternalServerError, "Failed to insert event")
 	}
