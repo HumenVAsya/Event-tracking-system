@@ -12,6 +12,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      firestore_emulator: 
+        condition: service_started
     ports:
       - "3000:3000"
     env_file:
@@ -19,6 +21,8 @@ services:
     environment:
       MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017
       PG_CONN_STRING: host=postgres port=5432 user=${PG_USER} password=${PG_PASSWORD} dbname=${PG_DB_NAME} sslmode=disable
+      FIRESTORE_EMULATOR_HOST: firestore_emulator:8080 
+      FIRESTORE_PROJECT_ID: my-test-project
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
       interval: 30s
@@ -87,7 +91,29 @@ services:
       retries: 5
       start_period: 5s
 
+  firestore_emulator:
+    build:
+      context: ./firebase 
+      dockerfile: Dockerfile
+      args:
+        - FIREBASE_VERSION=13.3.0 
+    container_name: firestore_emulator
+    restart: always
+    ports:
+      - "8080:8080" 
+      - "4000:4000"  # Emulator UI
+      - "9150:9150"  # Emulator UI websocket
+    environment:
+      FIRESTORE_EMULATOR_HOST: "0.0.0.0:8080"
+      FIREBASE_PROJECT: "my-test-project"
+      GCLOUD_PROJECT: "my-test-project"
+      FORCE_COLOR: 'true'
+      DATA_DIRECTORY: "/srv/firebase/data" 
+    volumes:
+      - firestore_data:/srv/firebase/data 
+
 volumes:
   mongo-data:
   postgres-data:
   redis_data:
+  firestore_data:

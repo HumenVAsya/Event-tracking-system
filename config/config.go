@@ -15,6 +15,7 @@ type Config struct {
 	Logger     Logger
 	Postgres   Postgres
 	MongoDB    MongoDB
+	FireStore  FireStore
 	Redis	   Redis
 }
 
@@ -35,6 +36,11 @@ type Postgres struct {
 type MongoDB struct {
 	URI          string
 	DatabaseName string
+}
+
+type FireStore struct {
+	FirestoreEmulatorHost string
+	ProjectID             string
 }
 
 type Redis struct {
@@ -60,6 +66,10 @@ func MustLoad() *Config {
 		MongoDB: MongoDB{
 			URI:          getEnv("MONGODB_URI", ""),
 			DatabaseName: getEnv("MONGODB_DATABASE", "event_tracking_system"),
+		},
+		FireStore: FireStore{
+			FirestoreEmulatorHost: getEnv("FIRESTORE_EMULATOR_HOST", constants.DefaultFirestoreEmulatorHost),
+			ProjectID:             getEnv("FIRESTORE_PROJECT_ID", constants.DefaultFirestoreProjectID),
 		},
 		Redis: Redis{
 			Password: getEnv("REDIS_PASSWORD", ""),

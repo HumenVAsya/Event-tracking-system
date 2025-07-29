@@ -71,9 +71,8 @@ func TestGetAllError(t *testing.T) {
 	mockCol.On("Find", mock.Anything, bson.M{}, mock.Anything).
 		Return((*mongo.Cursor)(nil), expectedErr)
 
-	opts := options.Find()
 	ctx := context.Background()
-	events, err := repo.GetAll(ctx, opts)
+	events, err := repo.GetAll(ctx, 10, 0)
 
 	assert.Error(t, err)
 	assert.Nil(t, events)
