@@ -17,4 +17,6 @@ const (
 	NotFoundError         = "Not Found"
 	BadRequestError       = "Bad Request"
 	MethodNotAllowedError = "Method Not Allowed"
+	DefaultFirestoreEmulatorHost = "127.0.0.1:8886"
+	DefaultFirestoreProjectID = "my-test-project"
 )

@@ -9,17 +9,17 @@ import (
 
 type FireStoreClient struct {
 	projectID string
-	l         logger.Interface
+	logger    logger.Interface
 }
 
-func NewFireStoreClient(projectID string, l logger.Interface) *FireStoreClient {
-	return &FireStoreClient{projectID: projectID, l: l}
+func NewFireStoreClient(projectID string, logger logger.Interface) *FireStoreClient {
+	return &FireStoreClient{projectID: projectID, logger: logger}
 }
 
 func (f *FireStoreClient) Create(ctx context.Context) (*firestore.Client, error) {
 	client, err := firestore.NewClient(ctx, f.projectID)
 	if err != nil {
-		f.l.Error("Failed to create Firestore client", "error", err)
+		f.logger.Error("Failed to create Firestore client", "error", err)
 		return nil, err
 	}
 

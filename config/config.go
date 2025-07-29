@@ -68,8 +68,8 @@ func MustLoad() *Config {
 			DatabaseName: getEnv("MONGODB_DATABASE", "event_tracking_system"),
 		},
 		FireStore: FireStore{
-			FirestoreEmulatorHost: getEnv("FIRESTORE_EMULATOR_HOST", "127.0.0.1:8886"),
-			ProjectID:             getEnv("FIRESTORE_PROJECT_ID", "my-test-project"),
+			FirestoreEmulatorHost: getEnv("FIRESTORE_EMULATOR_HOST", constants.DefaultFirestoreEmulatorHost),
+			ProjectID:             getEnv("FIRESTORE_PROJECT_ID", constants.DefaultFirestoreProjectID),
 		},
 		Redis: Redis{
 			Password: getEnv("REDIS_PASSWORD", ""),
