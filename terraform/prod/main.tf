@@ -184,4 +184,13 @@ resource "google_project_service" "secretmanager" {
 resource "google_project_service" "compute" {
   project = var.project_id
   service = "compute.googleapis.com"
-} 
+}
+
+# Allow unauthenticated access to Cloud Run service
+resource "google_cloud_run_service_iam_member" "public_access" {
+  location = google_cloud_run_service.api.location
+  project  = var.project_id
+  service  = google_cloud_run_service.api.name
+  role     = "roles/run.invoker"
+  member   = "allUsers"
+}
