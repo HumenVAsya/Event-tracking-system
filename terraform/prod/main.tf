@@ -24,24 +24,8 @@ resource "google_cloud_run_service" "api" {
         }
         
         env {
-          name  = "DB_HOST"
-          value = google_sql_database_instance.db.public_ip_address
-        }
-        env {
-          name  = "DB_PORT"
-          value = "5432"
-        }
-        env {
-          name  = "DB_NAME"
-          value = "event_tracking"
-        }
-        env {
-          name  = "DB_USER"
-          value = "event_tracking_user"
-        }
-        env {
-          name  = "DB_PASSWORD"
-          value = var.db_password
+          name  = "PG_CONN_STRING"
+          value = "host=34.19.93.209 user=event_tracking_user password=notQWERTY dbname=event_tracking sslmode=require"
         }
         env {
           name  = "REDIS_HOST"
@@ -60,8 +44,28 @@ resource "google_cloud_run_service" "api" {
           value = google_pubsub_topic.events.name
         }
         env {
-          name  = "GOOGLE_CLOUD_PROJECT"
+          name  = "ENV"
+          value = "production"
+        }
+        env {
+          name  = "SERVER_ADDRESS"
+          value = ":3000"
+        }
+        env {
+          name  = "LOG_LEVEL"
+          value = "info"
+        }
+        env {
+          name  = "MONGODB_DATABASE"
+          value = "event_tracking_system"
+        }
+        env {
+          name  = "FIRESTORE_PROJECT_ID"
           value = var.project_id
+        }
+        env {
+          name  = "REDIS_PASSWORD"
+          value = var.redis_password
         }
       }
     }
