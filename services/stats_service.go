@@ -2,15 +2,15 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/mappers"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/domain"
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	"time"
-	"fmt"
 
-	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
+	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 )
 
 type StatsService interface {
@@ -18,16 +18,16 @@ type StatsService interface {
 }
 
 type statsService struct {
-	statsRepo mongoRepo.StatsRepository
+	statsRepo    mongoRepo.StatsRepository
 	cacheService StatsCacheService
-	logger     logger.Interface
+	logger       logger.Interface
 }
 
 func NewStatsService(repo mongoRepo.StatsRepository, cache StatsCacheService, logger logger.Interface) StatsService {
 	return &statsService{
-		statsRepo: repo,
+		statsRepo:    repo,
 		cacheService: cache,
-		logger: logger,
+		logger:       logger,
 	}
 }
 
@@ -47,12 +47,14 @@ func (s *statsService) GetStats(ctx context.Context, req *dto.GetStatsRequest) (
 
 	if hasTimestamps {
 		if req.To.After(time.Now()) {
+			s.logger.Error(ctx, "timestamp in future", "projectID", req.ProjectID, "to", req.To)
 			return nil, errorResponse.ErrTimestampInFuture
 		}
 
 		key = buildSearchKey(req)
-		
+
 		if res, ok := s.cacheService.GetStats(ctx, key); ok {
+			s.logger.Debug(ctx, "cache hit for stats", "key", key)
 			return &res, nil
 		}
 	}
@@ -67,10 +69,11 @@ func (s *statsService) GetStats(ctx context.Context, req *dto.GetStatsRequest) (
 	}
 
 	if err != nil {
+		s.logger.Error(ctx, "failed to get events", "error", err, "projectID", req.ProjectID)
 		return nil, err
 	}
 
-	entries := s.processEventsToStats(events, mappers.MapGetStatsRequestToStatsFilters(req))
+	entries := s.processEventsToStats(events)
 
 	statsEntryResponses := make([]dto.StatsEntryResponse, 0, len(entries))
 	totalCount := 0
@@ -86,22 +89,23 @@ func (s *statsService) GetStats(ctx context.Context, req *dto.GetStatsRequest) (
 
 	if hasTimestamps {
 		err = s.cacheService.CacheStats(ctx, key, res)
-		
+
 		if err != nil {
-			s.logger.Error("failed to cache stats", "error", err, "stats", res)
+			s.logger.Error(ctx, "failed to cache stats", "error", err, "stats", res)
 		}
 	}
 
+	s.logger.Debug(ctx, "stats retrieved", "projectID", req.ProjectID, "totalCount", totalCount)
 	return &res, nil
 }
 
-func (s *statsService) processEventsToStats(events []domain.Event, req *domain.StatsFilters) []domain.StatsEntry {
+func (s *statsService) processEventsToStats(events []domain.Event) []domain.StatsEntry {
 	if len(events) == 0 {
 		return []domain.StatsEntry{}
 	}
 
 	statsMap := make(map[string]*domain.StatsEntry)
-						
+
 	var eventName string
 	var key string
 	for _, event := range events {

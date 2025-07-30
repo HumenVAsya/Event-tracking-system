@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
-	"strings"
 
-	"github.com/schollz/progressbar/v3"
 	"github.com/brianvoe/gofakeit/v7"
+	"github.com/schollz/progressbar/v3"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 )
@@ -35,7 +35,7 @@ func NewEventGenerator(url string, intervalMs int, projectId string, logg logger
 	return &EventGenerator{
 		client:     &http.Client{},
 		url:        url,
-		projectId:	projectId,
+		projectId:  projectId,
 		intervalMs: intervalMs,
 		logger:     logg,
 	}
@@ -52,8 +52,8 @@ func (eg *EventGenerator) sendEvent() error {
 		Timestamp: time.Now().UTC().Format(time.RFC3339),
 		ProjectID: eg.projectId,
 		Properties: map[string]interface{}{
-			"user_id": gofakeit.UUID(),
-			"source":  gofakeit.RandomString([]string{"landing_page", "ad", "referral"}),
+			"user_id":        gofakeit.UUID(),
+			"source":         gofakeit.RandomString([]string{"landing_page", "ad", "referral"}),
 			"favorite fruit": gofakeit.Fruit(),
 		},
 	}
@@ -73,7 +73,7 @@ func (eg *EventGenerator) sendEvent() error {
 	}
 	defer func() {
 		if err := resp.Body.Close(); err != nil {
-			eg.logger.Error("error closing response body", "err", err)
+			eg.logger.Error(context.Background(), "failed to close response body", "err", err)
 		}
 	}()
 	if eg.bar != nil {
@@ -84,7 +84,7 @@ func (eg *EventGenerator) sendEvent() error {
 
 func (eg *EventGenerator) worker(ctx context.Context, jobs <-chan int, wg *sync.WaitGroup) {
 	defer wg.Done()
-	
+
 	ticker := time.NewTicker(time.Duration(eg.intervalMs) * time.Millisecond)
 	defer ticker.Stop()
 
@@ -100,7 +100,7 @@ func (eg *EventGenerator) worker(ctx context.Context, jobs <-chan int, wg *sync.
 				return
 			}
 			if err := eg.sendEvent(); err != nil {
-				eg.logger.Error("Worker error", "err", err)
+				eg.logger.Error(ctx, "failed to send event", "err", err)
 			}
 		case <-ctx.Done():
 			return

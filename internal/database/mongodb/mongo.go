@@ -28,22 +28,22 @@ func (s *MongoStorage) Client(ctx context.Context) (*mongo.Client, error) {
 	var connectErr error
 	s.once.Do(func() {
 		if s.uri == "" {
-			s.log.Error("MONGODB_URI not set")
+			s.log.Error(ctx, "MONGODB_URI not set")
 		}
 
 		s.client, connectErr = mongo.Connect(options.Client().ApplyURI(s.uri))
 		if connectErr != nil {
-			s.log.Error("Failed to connect to MongoDB: %v", connectErr)
+			s.log.Error(ctx, "Failed to connect to MongoDB: %v", connectErr)
 			return
 		}
 
 		if err := s.client.Ping(ctx, readpref.Primary()); err != nil {
-			s.log.Error("Could not ping MongoDB: %v", err)
+			s.log.Error(ctx, "Could not ping MongoDB: %v", err)
 			connectErr = err
 			return
 		}
 
-		s.log.Info("Connected to MongoDB")
+		s.log.Debug(ctx, "Connected to MongoDB")
 	})
 
 	return s.client, connectErr

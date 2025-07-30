@@ -43,19 +43,19 @@ func (f *firestoreStatsRepo) GetEventsByProjectID(ctx context.Context, projectID
 			break
 		}
 		if err != nil {
-			f.logger.Error("failed to iterate documents for GetEventsByProjectID", "projectID", projectID, "error", err)
+			f.logger.Error(ctx, "failed to iterate documents for GetEventsByProjectID", "projectID", projectID, "error", err)
 			return nil, err
 		}
 
 		var evt domain.Event
 		if err := doc.DataTo(&evt); err != nil {
-			f.logger.Error("failed to decode event document", "documentID", doc.Ref.ID, "error", err)
+			f.logger.Error(ctx, "failed to decode event document", "documentID", doc.Ref.ID, "error", err)
 			return nil, err
 		}
 		events = append(events, evt)
 	}
 
-	f.logger.Debug("events retrieved by project ID", "projectID", projectID, "count", len(events))
+	f.logger.Debug(ctx, "events retrieved by project ID", "projectID", projectID, "count", len(events))
 	return events, nil
 }
 
@@ -84,21 +84,20 @@ func (f *firestoreStatsRepo) GetEventsWithFilters(ctx context.Context, projectID
 			break
 		}
 		if err != nil {
-			f.logger.Error("failed to iterate documents for GetEventsWithFilters", "projectID", projectID, "error", err)
+			f.logger.Error(ctx, "failed to iterate documents for GetEventsWithFilters", "projectID", projectID, "error", err)
 			return nil, err
 		}
 
 		var evt domain.Event
 		if err := doc.DataTo(&evt); err != nil {
-			f.logger.Error("failed to decode event document with filters", "documentID", doc.Ref.ID, "error", err)
+			f.logger.Error(ctx, "failed to decode event document with filters", "documentID", doc.Ref.ID, "error", err)
 			return nil, err
 		}
 
-		fmt.Printf("Retrieved event: %+v\n", evt)
+		f.logger.Debug(ctx, "event document decoded", "documentID", doc.Ref.ID, "eventName", evt.Name, "timestamp", evt.Timestamp)
 		events = append(events, evt)
 	}
 
-	f.logger.Debug("events retrieved with filters", "projectID", projectID, "count", len(events))
-	fmt.Printf("Retrieved %d events for project %s with filters: startTime=%v, endTime=%v, eventName=%s\n", len(events), projectID, startTime, endTime, eventName)
+	f.logger.Debug(ctx, "events retrieved with filters", "projectID", projectID, "count", len(events))
 	return events, nil
 }
