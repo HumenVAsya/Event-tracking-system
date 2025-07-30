@@ -1,35 +1,4 @@
 services:
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: go-server
-    restart: always
-    depends_on:
-      postgres:
-        condition: service_healthy
-      mongo:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      firestore_emulator: 
-        condition: service_started
-    ports:
-      - "3000:3000"
-    env_file:
-      - ./.env
-    environment:
-      MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017
-      PG_CONN_STRING: host=postgres port=5432 user=${PG_USER} password=${PG_PASSWORD} dbname=${PG_DB_NAME} sslmode=disable
-      FIRESTORE_EMULATOR_HOST: firestore_emulator:8080 
-      FIRESTORE_PROJECT_ID: my-test-project
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
   mongo:
     image: mongo:7.0
     container_name: mongodb
@@ -48,28 +17,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
-  postgres:
-    image: postgres:16-alpine
-    container_name: postgres
-    restart: always
-    ports:
-      - "5432:5432"
-    env_file:
-      - ./.env
-    environment:
-      POSTGRES_DB: ${PG_DB_NAME}
-      POSTGRES_USER: ${PG_USER}
-      POSTGRES_PASSWORD: ${PG_PASSWORD}
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-      - ./init-db:/docker-entrypoint-initdb.d
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${PG_USER} -d ${PG_DB_NAME}"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-      start_period: 5s
 
   redis:
     image: redis:6.2.0-alpine
@@ -114,6 +61,5 @@ services:
 
 volumes:
   mongo-data:
-  postgres-data:
   redis_data:
   firestore_data:
