@@ -69,7 +69,8 @@ func (eg *EventGenerator) sendEvent() error {
 		strings.NewReader(string(bodyBytes)),
 	)
 	if err != nil {
-		return fmt.Errorf("request failed: %w", err)
+		eg.logger.Error(context.Background(), "failed to send event", "err", err)
+		return fmt.Errorf("failed to send event: %w", err)
 	}
 	defer func() {
 		if err := resp.Body.Close(); err != nil {
