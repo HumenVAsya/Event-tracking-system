@@ -23,4 +23,13 @@ output "pubsub_topic" {
 output "service_account_email" {
   description = "Service account email"
   value       = google_service_account.api.email
+}
+
+output "logging_info" {
+  description = "Information about logging setup"
+  value = {
+    project_id = var.project_id
+    service_name = google_cloud_run_service.api.name
+    log_filter = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_service.api.name}\""
+  }
 } 

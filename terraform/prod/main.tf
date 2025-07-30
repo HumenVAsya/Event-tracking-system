@@ -5,6 +5,12 @@ resource "google_cloud_run_service" "api" {
   project  = var.project_id
 
   template {
+    metadata {
+      annotations = {
+        "run.googleapis.com/execution-environment" = "gen2"
+      }
+    }
+    
     spec {
       service_account_name = google_service_account.api.email
       containers {
@@ -53,6 +59,10 @@ resource "google_cloud_run_service" "api" {
           name  = "PUBSUB_TOPIC"
           value = google_pubsub_topic.events.name
         }
+        env {
+          name  = "GOOGLE_CLOUD_PROJECT"
+          value = var.project_id
+        }
       }
     }
   }
@@ -81,6 +91,12 @@ resource "google_project_iam_member" "api_firestore" {
 resource "google_project_iam_member" "api_sql" {
   project = var.project_id
   role    = "roles/cloudsql.client"
+  member  = "serviceAccount:${google_service_account.api.email}"
+}
+
+resource "google_project_iam_member" "api_logging" {
+  project = var.project_id
+  role    = "roles/logging.logWriter"
   member  = "serviceAccount:${google_service_account.api.email}"
 }
 
