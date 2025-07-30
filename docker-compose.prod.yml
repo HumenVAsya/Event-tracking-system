@@ -1,0 +1,94 @@
+﻿services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: go-server
+    restart: always
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      firestore_emulator:
+        condition: service_started
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./.env
+    environment:
+      MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017
+      PG_CONN_STRING: ${PG_CONN_STRING}
+      FIRESTORE_EMULATOR_HOST: firestore_emulator:8080
+      FIRESTORE_PROJECT_ID: my-test-project
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  mongo:
+    image: mongo:7.0
+    container_name: mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    env_file:
+      - ./.env
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017 --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:6.2.0-alpine
+    container_name: redis
+    restart: always
+    ports:
+      - "6379:6379"
+    env_file:
+      - ./.env
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    command: ["redis-server", "--requirepass", $REDIS_PASSWORD]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  firestore_emulator:
+    build:
+      context: ./firebase
+      dockerfile: Dockerfile
+      args:
+        - FIREBASE_VERSION=13.3.0
+    container_name: firestore_emulator
+    restart: always
+    ports:
+      - "8080:8080"
+      - "4000:4000"  # Emulator UI
+      - "9150:9150"  # Emulator UI websocket
+    environment:
+      FIRESTORE_EMULATOR_HOST: "0.0.0.0:8080"
+      FIREBASE_PROJECT: "my-test-project"
+      GCLOUD_PROJECT: "my-test-project"
+      FORCE_COLOR: 'true'
+      DATA_DIRECTORY: "/srv/firebase/data"
+    volumes:
+      - firestore_data:/srv/firebase/data
+
+volumes:
+  mongo-data:
+  redis_data:
+  firestore_data:
