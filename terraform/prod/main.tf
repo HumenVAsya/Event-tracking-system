@@ -1,3 +1,4 @@
+
 resource "google_cloud_run_service" "api" {
   name     = "event-tracking-api"
   location = "us-west1"
