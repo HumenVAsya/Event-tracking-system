@@ -43,19 +43,19 @@ func NewLogger(env string) Interface {
 }
 
 func (l *logger) Info(ctx context.Context, msg string, args ...any) {
-	l.Logger.InfoContext(ctx, msg, args...)
+	l.InfoContext(ctx, msg, args...)
 }
 
 func (l *logger) Error(ctx context.Context, msg string, args ...any) {
-	l.Logger.ErrorContext(ctx, msg, args...)
+	l.ErrorContext(ctx, msg, args...)
 }
 
 func (l *logger) Debug(ctx context.Context, msg string, args ...any) {
-	l.Logger.DebugContext(ctx, msg, args...)
+	l.DebugContext(ctx, msg, args...)
 }
 
 func (l *logger) Warn(ctx context.Context, msg string, args ...any) {
-	l.Logger.WarnContext(ctx, msg, args...)
+	l.WarnContext(ctx, msg, args...)
 }
 
 func (l *logger) With(args ...any) Interface {
