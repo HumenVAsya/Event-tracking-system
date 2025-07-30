@@ -2,15 +2,16 @@ package services
 
 import (
 	"context"
+	"fmt"
+	"time"
+
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/mappers"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/domain"
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
-	"time"
-	"fmt"
 
-	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
+	mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 )
 
 type StatsService interface {
@@ -18,16 +19,16 @@ type StatsService interface {
 }
 
 type statsService struct {
-	statsRepo mongoRepo.StatsRepository
+	statsRepo    mongoRepo.StatsRepository
 	cacheService StatsCacheService
-	logger     logger.Interface
+	logger       logger.Interface
 }
 
 func NewStatsService(repo mongoRepo.StatsRepository, cache StatsCacheService, logger logger.Interface) StatsService {
 	return &statsService{
-		statsRepo: repo,
+		statsRepo:    repo,
 		cacheService: cache,
-		logger: logger,
+		logger:       logger,
 	}
 }
 
@@ -51,7 +52,7 @@ func (s *statsService) GetStats(ctx context.Context, req *dto.GetStatsRequest) (
 		}
 
 		key = buildSearchKey(req)
-		
+
 		if res, ok := s.cacheService.GetStats(ctx, key); ok {
 			return &res, nil
 		}
@@ -86,7 +87,7 @@ func (s *statsService) GetStats(ctx context.Context, req *dto.GetStatsRequest) (
 
 	if hasTimestamps {
 		err = s.cacheService.CacheStats(ctx, key, res)
-		
+
 		if err != nil {
 			s.logger.Error("failed to cache stats", "error", err, "stats", res)
 		}
@@ -101,7 +102,7 @@ func (s *statsService) processEventsToStats(events []domain.Event, req *domain.S
 	}
 
 	statsMap := make(map[string]*domain.StatsEntry)
-						
+
 	var eventName string
 	var key string
 	for _, event := range events {

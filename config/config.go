@@ -44,6 +44,8 @@ type FireStore struct {
 }
 
 type Redis struct {
+	Host     string
+	Port     string
 	Password string
 }
 
@@ -72,6 +74,8 @@ func MustLoad() *Config {
 			ProjectID:             getEnv("FIRESTORE_PROJECT_ID", constants.DefaultFirestoreProjectID),
 		},
 		Redis: Redis{
+			Host:     getEnv("REDIS_HOST", constants.RedisHost),
+			Port:     getEnv("REDIS_PORT", constants.RedisPort),
 			Password: getEnv("REDIS_PASSWORD", ""),
 		},
 	}

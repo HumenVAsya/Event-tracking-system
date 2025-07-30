@@ -63,6 +63,7 @@ func main() {
 		}
 	}()
 
+	address := cfg.Redis.Host + ":" + cfg.Redis.Port
 	//Redis setup
 	redisHost := os.Getenv("REDIS_HOST")
 	redisPort := os.Getenv("REDIS_PORT")
@@ -74,6 +75,7 @@ func main() {
 	}
 	
 	rdb := redis.NewClient(&redis.Options{
+		Addr:     address,
 		Addr:     redisHost + redisPort,
 		Password: cfg.Redis.Password,
 		DB:       0,
