@@ -94,7 +94,6 @@ func (f *firestoreStatsRepo) GetEventsWithFilters(ctx context.Context, projectID
 			return nil, err
 		}
 
-		fmt.Printf("Retrieved event: %+v\n", evt)
 		events = append(events, evt)
 	}
 
