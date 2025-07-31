@@ -1,13 +1,13 @@
 package main
 
 import (
-	"os"
-	"syscall"
 	"context"
+	"os"
 	"os/signal"
+	"syscall"
 
-	"github.com/spf13/cobra"
 	"github.com/schollz/progressbar/v3"
+	"github.com/spf13/cobra"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 )
@@ -29,7 +29,7 @@ func setupSignalHandler() context.Context {
 
 	go func() {
 		<-sigChan
-		logg.Info("Received interrupt signal. Graceful shutdown.")
+		logg.Info(ctx, "Received interrupt signal")
 		cancel()
 	}()
 
@@ -63,15 +63,15 @@ var rootCmd = &cobra.Command{
 		generator.SetProgressBar(bar)
 		err := generator.Run(ctx, count, workers)
 		if err != nil {
-			logg.Error("Generator error", "err", err)
+			logg.Error(ctx, "Generator error", "err", err)
 			os.Exit(1)
 		}
 		select {
 		case <-ctx.Done():
-			logg.Info("Shutdown completed.")
+			logg.Info(ctx, "Shutdown completed.")
 		default:
 			_ = bar.Finish()
-			logg.Info("All requests sent.")
+			logg.Info(ctx, "All requests sent.")
 		}
 	},
 }
@@ -88,7 +88,7 @@ func main() {
 	err := rootCmd.Execute()
 	if err != nil {
 		logg := logger.NewLogger("local")
-		logg.Error("CLI execution failed", "error", err)
+		logg.Error(context.Background(), "Command execution error", "err", err)
 		os.Exit(1)
 	}
 }

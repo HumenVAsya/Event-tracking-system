@@ -29,8 +29,13 @@ import (
 func main() {
 	cfg := config.MustLoad()
 	appLogger := logger.NewLogger(cfg.Env)
-
 	ctx := context.Background()
+
+	postgreLogger := appLogger.WithGroup("PostgreSQL")
+	fsLogger := appLogger.WithGroup("Firestore")
+	redisLogger := appLogger.WithGroup("Redis")
+	serverLogger := appLogger.WithGroup("Server")
+
 	//  MongoDB setup
 	// mongoClient, err := mongodb.NewMongoStorage(cfg.MongoDB.URI, appLogger).Client(ctx)
 	// if err != nil {
@@ -42,45 +47,52 @@ func main() {
 	// Postgres setup
 	db, err := sql.Open(constants.Postgres, cfg.Postgres.ConnString)
 	if err != nil {
-		appLogger.Error("Failed to connect to PostgreSQL", "error", err)
+		postgreLogger.Error(
+			ctx,
+			"Failed to connect to PostgreSQL",
+			"error", err)
 	}
 	defer func() {
 		if err := db.Close(); err != nil {
-			appLogger.Error("Failed to close PostgreSQL connection", "error", err)
+			postgreLogger.Error(ctx, "Failed to close PostgreSQL connection", "error", err)
 		}
 	}()
+
+	postgreLogger.Info(ctx, "Connected to PostgreSQL")
 
 	// Firestore setup
 	firestoreClient := firestoredb.NewFireStoreClient(cfg.FireStore.ProjectID, appLogger)
 	fsClient, err := firestoreClient.Create(ctx)
 	if err != nil {
-		appLogger.Error("Failed to create Firestore client:", err)
+		fsLogger.Error(ctx, "Failed to create Firestore client:", err)
 		return
 	}
 	defer func() {
 		if err := fsClient.Close(); err != nil {
-			appLogger.Error("Failed to close Firestore client", "error", err)
+			fsLogger.Error(ctx, "Failed to close Firestore client", "error", err)
 		}
 	}()
+	
+	fsLogger.Info(ctx, "Connected to Firestore")
 
 	//Redis setup
 	redisHost := os.Getenv("REDIS_HOST")
 	redisPort := os.Getenv("REDIS_PORT")
 	
 	// Debug logging
-	appLogger.Info("Redis environment variables", "REDIS_HOST", redisHost, "REDIS_PORT", redisPort)
+	appLogger.Info(ctx,"Redis environment variables", "REDIS_HOST", redisHost, "REDIS_PORT", redisPort)
 	
 	if redisHost == "" {
 		redisHost = constants.RedisHost
-		appLogger.Warn("Using default REDIS_HOST from constants", "host", redisHost)
+		appLogger.Warn(ctx, "Using default REDIS_HOST from constants", "host", redisHost)
 	}
 	if redisPort == "" {
 		redisPort = constants.RedisPort
-		appLogger.Warn("Using default REDIS_PORT from constants", "port", redisPort)
+		appLogger.Warn(ctx, "Using default REDIS_PORT from constants", "port", redisPort)
 	}
 	
 	address := redisHost + ":" + redisPort
-	appLogger.Info("Attempting to connect to Redis", "address", address)
+	appLogger.Info(ctx, "Attempting to connect to Redis", "address", address)
 	
 	rdb := redis.NewClient(&redis.Options{
 		Addr:     address,
@@ -88,21 +100,22 @@ func main() {
 		DB:       0,
 	})
 
-	pong, err := rdb.Ping(ctx).Result()
+	_, err = rdb.Ping(ctx).Result()
 	if err != nil {
-		appLogger.Error("Could not connect to Redis", "address", address, "error", err.Error())
-	} else {
-		appLogger.Info("Successfully connected to Redis", "address", address, "response", pong)
+		redisLogger.Error(ctx, "Could not connect to Redis: %v", err)
 	}
+
+	redisLogger.Info(ctx, "Connected to Redis")
 
 	statsCache := cache.NewRedisCache[dto.StatsResponse](rdb, "stats", appLogger)
 	defer func() {
 		err := statsCache.Close(ctx)
 		if err != nil {
-			appLogger.Error("Error closing cache", "error", err)
+			redisLogger.Error(ctx, "Error closing cache: %v", err)
 		}
 	}()
-	statsCacheService := services.NewRedisStatsCacheService(statsCache)
+	
+	statsCacheService := services.NewRedisStatsCacheService(statsCache, redisLogger)
 
 	// Repository layer
 	// eventRepo := mongo.NewMongoEventRepository(mdb, appLogger)
@@ -112,21 +125,16 @@ func main() {
 	projectRepo := postgres.NewPostgresProjectRepository(db, appLogger)
 
 	// Service layer
-	eventService := services.NewEventService(eventRepo, projectRepo)
-	projectService := services.NewProjectService(projectRepo)
+	eventService := services.NewEventService(eventRepo, projectRepo, serverLogger)
+	projectService := services.NewProjectService(projectRepo, serverLogger)
 	statsService := services.NewStatsService(statsRepo, statsCacheService, appLogger)
 
 	srv := server.NewServer(appLogger, eventService, projectService, statsService)
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-	addr := ":" + port
 
-	appLogger.Info("Server is running", "address", "http://localhost"+addr)
-	if err := http.ListenAndServe(addr, srv.Handler); err != nil {
-		appLogger.Error("Server failed to start", "error", err)
+	serverLogger.Info(ctx, "Server is running on http://localhost:3000")
+	if err := http.ListenAndServe(constants.ServerPort, srv.Handler); err != nil {
+		serverLogger.Error(ctx, "Server failed to start", "error", err)
 	}
 
 	// if err := mongoClient.Disconnect(ctx); err != nil {

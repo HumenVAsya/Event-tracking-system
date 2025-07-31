@@ -57,15 +57,16 @@ func LoggingMiddleware(log logger.Interface) func(next http.Handler) http.Handle
 
 			duration := time.Since(start)
 
-			httpLogger.Info("HTTP Request",
-				slog.String("method", r.Method),
-				slog.String("path", r.URL.Path),
-				slog.String("query", r.URL.RawQuery),
-				slog.Int("status", rw.statusCode),
-				slog.Int("size", rw.size),
-				slog.Duration("duration", duration),
-				slog.String("user_agent", r.UserAgent()),
-				slog.String("remote_addr", r.RemoteAddr),
+			httpLogger.Info(ctx,
+				"HTTP Request",
+				slog.String("method", r.Method).String(),
+				slog.String("path", r.URL.Path).String(),
+				slog.String("query", r.URL.RawQuery).String(),
+				slog.Int("status", rw.statusCode).String(),
+				slog.Int("size", rw.size).String(),
+				slog.Duration("duration", duration).String(),
+				slog.String("user_agent", r.UserAgent()).String(),
+				slog.String("remote_addr", r.RemoteAddr).String(),
 			)
 		})
 	}

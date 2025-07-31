@@ -33,9 +33,10 @@ func NewFirestoreEventRepository(client *firestore.Client, l logger.Interface) E
 func (r *firestoreEventRepo) Insert(ctx context.Context, event *domain.Event) error {
 	_, err := r.collection.Doc(event.ID.Hex()).Set(ctx, event)
 	if err != nil {
-		r.logger.Error("Failed to insert event:", err)
+		r.logger.Error(ctx, "Failed to insert event into Firestore:", "id", event.ID.Hex(), "error", err)
 		return err
 	}
+	r.logger.Debug(ctx, "Event inserted into Firestore", "id", event.ID.Hex())
 	return nil
 }
 
@@ -61,24 +62,26 @@ func (r *firestoreEventRepo) GetAll(ctx context.Context, limit, offset int64) ([
 			break
 		}
 		if err != nil {
-			r.logger.Error("Failed to iterate through events:", err)
+			r.logger.Error(ctx, "Failed to retrieve events from Firestore:", err)
 			return nil, err
 		}
 		var event domain.Event
 		if err := doc.DataTo(&event); err != nil {
-			r.logger.Error("Failed to convert document to event:", err)
+			r.logger.Error(ctx, "Failed to convert Firestore document to Event:", "id", doc.Ref.ID, "error", err)
 			return nil, err
 		}
 		events = append(events, event)
 	}
+	r.logger.Debug(ctx, "Retrieved events from Firestore", "count", len(events))
 	return events, nil
 }
 
 func (r *firestoreEventRepo) Delete(ctx context.Context, id string) error {
 	_, err := r.collection.Doc(id).Delete(ctx)
 	if err != nil {
-		r.logger.Error("Failed to delete event with ID:", id, err)
+		r.logger.Error(ctx, "Failed to delete event from Firestore:", "id", id, "error", err)
 		return err
 	}
+	r.logger.Debug(ctx, "Event deleted successfully from Firestore", "id", id)
 	return nil
 }
