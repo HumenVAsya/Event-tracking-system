@@ -14,13 +14,13 @@ import (
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/cache/redis"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/firestoredb"
-	// "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/mongodb"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/server"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/firestore"
-	// "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
+
+ 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/pubsub"
 )
 
 func main() {
@@ -32,14 +32,6 @@ func main() {
 	fsLogger := appLogger.WithGroup("Firestore")
 	redisLogger := appLogger.WithGroup("Redis")
 	serverLogger := appLogger.WithGroup("Server")
-
-	//  MongoDB setup
-	// mongoClient, err := mongodb.NewMongoStorage(cfg.MongoDB.URI, appLogger).Client(ctx)
-	// if err != nil {
-	// 	appLogger.Error("Failed to connect to MongoDB", "error", err)
-	// 	return
-	// }
-	// mdb := mongoClient.Database(cfg.MongoDB.DatabaseName)
 
 	// Postgres setup
 	db, err := sql.Open(constants.Postgres, cfg.Postgres.ConnString)
@@ -97,15 +89,27 @@ func main() {
 	statsCacheService := services.NewRedisStatsCacheService(statsCache, redisLogger)
 
 	// Repository layer
-	// eventRepo := mongo.NewMongoEventRepository(mdb, appLogger)
 	eventRepo := firestore.NewFirestoreEventRepository(fsClient, appLogger)
-	// statsRepo := mongo.NewMongoEventStatsRepository(mdb, appLogger)
 	statsRepo := firestore.NewFirestoreStatsRepository(fsClient, appLogger)
 	projectRepo := postgres.NewPostgresProjectRepository(db, appLogger)
 
+	//Pubsub
+	setup, err := pubsub.InitPubSub(ctx, cfg.Pubsub.ProjectID, cfg.Pubsub.TopicName, cfg.Pubsub.SubName)
+	if err != nil {
+		appLogger.Error(ctx, "Failed to initialize Pub/Sub: %v", err)
+	}
+
+	eventPublisher  := pubsub.NewEventPublisher(setup.Client, setup.Topic)
+	eventSubscriber := pubsub.NewEventSubscriber(setup.Client, setup.Subscriber)
 	// Service layer
-	eventService := services.NewEventService(eventRepo, projectRepo, serverLogger)
+
+
 	projectService := services.NewProjectService(projectRepo, serverLogger)
+
+	eventService := services.NewEventService(eventRepo, projectRepo, eventPublisher, serverLogger)
+	eventProcessorService := services.NewEventProcessorService(eventRepo, eventSubscriber)
+	go eventProcessorService.Start(ctx)
+
 	statsService := services.NewStatsService(statsRepo, statsCacheService, appLogger)
 
 	srv := server.NewServer(appLogger, eventService, projectService, statsService)
@@ -114,8 +118,4 @@ func main() {
 	if err := http.ListenAndServe(constants.ServerPort, srv.Handler); err != nil {
 		serverLogger.Error(ctx, "Server failed to start", "error", err)
 	}
-
-	// if err := mongoClient.Disconnect(ctx); err != nil {
-	// 	appLogger.Error("Failed to disconnect Mongo client", "error", err)
-	// }
 }
