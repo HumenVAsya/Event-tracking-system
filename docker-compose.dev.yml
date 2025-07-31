@@ -15,7 +15,7 @@
       firestore_emulator:
         condition: service_started
     ports:
-      - "3000:3000"
+      - "3000:8080"
     env_file:
       - ./.env
     environment:
@@ -23,6 +23,8 @@
       PG_CONN_STRING: host=postgres port=5432 user=${PG_USER} password=${PG_PASSWORD} dbname=${PG_DB_NAME} sslmode=disable
       FIRESTORE_EMULATOR_HOST: firestore_emulator:8080
       FIRESTORE_PROJECT_ID: my-test-project
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
       interval: 30s
@@ -85,7 +87,7 @@
     volumes:
       - redis_data:/data
     healthcheck:
-      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -101,13 +103,13 @@
     restart: always
     ports:
       - "8080:8080"
-      - "4000:4000"  # Emulator UI
-      - "9150:9150"  # Emulator UI websocket
+      - "4000:4000" # Emulator UI
+      - "9150:9150" # Emulator UI websocket
     environment:
       FIRESTORE_EMULATOR_HOST: "0.0.0.0:8080"
       FIREBASE_PROJECT: "my-test-project"
       GCLOUD_PROJECT: "my-test-project"
-      FORCE_COLOR: 'true'
+      FORCE_COLOR: "true"
       DATA_DIRECTORY: "/srv/firebase/data"
     volumes:
       - firestore_data:/srv/firebase/data

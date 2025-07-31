@@ -63,34 +63,43 @@ func main() {
 		}
 	}()
 
-	address := cfg.Redis.Host + ":" + cfg.Redis.Port
 	//Redis setup
 	redisHost := os.Getenv("REDIS_HOST")
 	redisPort := os.Getenv("REDIS_PORT")
+	
+	// Debug logging
+	appLogger.Info("Redis environment variables", "REDIS_HOST", redisHost, "REDIS_PORT", redisPort)
+	
 	if redisHost == "" {
 		redisHost = constants.RedisHost
+		appLogger.Warn("Using default REDIS_HOST from constants", "host", redisHost)
 	}
 	if redisPort == "" {
 		redisPort = constants.RedisPort
+		appLogger.Warn("Using default REDIS_PORT from constants", "port", redisPort)
 	}
+	
+	address := redisHost + ":" + redisPort
+	appLogger.Info("Attempting to connect to Redis", "address", address)
 	
 	rdb := redis.NewClient(&redis.Options{
 		Addr:     address,
-		Addr:     redisHost + redisPort,
 		Password: cfg.Redis.Password,
 		DB:       0,
 	})
 
-	_, err = rdb.Ping(ctx).Result()
+	pong, err := rdb.Ping(ctx).Result()
 	if err != nil {
-		appLogger.Error("Could not connect to Redis: %v", err)
+		appLogger.Error("Could not connect to Redis", "address", address, "error", err.Error())
+	} else {
+		appLogger.Info("Successfully connected to Redis", "address", address, "response", pong)
 	}
 
 	statsCache := cache.NewRedisCache[dto.StatsResponse](rdb, "stats", appLogger)
 	defer func() {
 		err := statsCache.Close(ctx)
 		if err != nil {
-			appLogger.Error("Error closing cache: %v", err)
+			appLogger.Error("Error closing cache", "error", err)
 		}
 	}()
 	statsCacheService := services.NewRedisStatsCacheService(statsCache)
@@ -109,14 +118,13 @@ func main() {
 
 	srv := server.NewServer(appLogger, eventService, projectService, statsService)
 
-	// Замість constants.ServerPort беремо порт із змінної середовища
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
 	addr := ":" + port
 
-	appLogger.Info("Server is running on http://localhost" + addr)
+	appLogger.Info("Server is running", "address", "http://localhost"+addr)
 	if err := http.ListenAndServe(addr, srv.Handler); err != nil {
 		appLogger.Error("Server failed to start", "error", err)
 	}
