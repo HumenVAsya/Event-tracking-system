@@ -41,7 +41,5 @@ module "cloud_run" {
   vpc_connector_id      = module.vpc.vpc_connector_id
   service_account_email = module.iam.api_service_account_email # потрібно додати output у iam
   cloudrun_image        = var.cloudrun_image
-  env_vars = [
-    // Тут потрібно зібрати всі env з оригінального ресурсу
-  ]
+  env_vars = []
 }
