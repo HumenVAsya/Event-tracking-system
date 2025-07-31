@@ -33,12 +33,12 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 
 	cursor, err := r.collection.Find(ctx, filter)
 	if err != nil {
-		r.logger.Error("failed to get events by project ID", "projectID", projectID, "error", err)
+		r.logger.Error(ctx, "failed to get events by project ID", "projectID", projectID, "error", err)
 		return nil, err
 	}
 	defer func() {
 		if err := cursor.Close(ctx); err != nil {
-			r.logger.Error("failed to close cursor", "error", err)
+			r.logger.Error(ctx, "failed to close cursor", "error", err)
 		}
 	}()
 
@@ -46,7 +46,7 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 	for cursor.Next(ctx) {
 		var evt domain.Event
 		if err := cursor.Decode(&evt); err != nil {
-			r.logger.Error("failed to decode event", "error", err)
+			r.logger.Error(ctx, "failed to decode event", "error", err)
 			return nil, err
 		}
 
@@ -54,10 +54,11 @@ func (r *mongoEventStatsRepo) GetEventsByProjectID(ctx context.Context, projectI
 	}
 
 	if err := cursor.Err(); err != nil {
+		r.logger.Error(ctx, "cursor error", "error", err)
 		return nil, err
 	}
 
-	r.logger.Debug("events retrieved by project ID", "projectID", projectID, "count", len(events))
+	r.logger.Debug(ctx, "events retrieved by project ID", "projectID", projectID, "count", len(events))
 	return events, nil
 }
 
@@ -81,12 +82,12 @@ func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectI
 
 	cursor, err := r.collection.Find(ctx, filter)
 	if err != nil {
-		r.logger.Error("failed to get events with filters", "projectID", projectID, "error", err)
+		r.logger.Error(ctx, "failed to get events with filters", "projectID", projectID, "error", err)
 		return nil, err
 	}
 	defer func() {
 		if err := cursor.Close(ctx); err != nil {
-			r.logger.Error("failed to close cursor", "error", err)
+			r.logger.Error(ctx, "failed to close cursor", "error", err)
 		}
 	}()
 
@@ -94,7 +95,7 @@ func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectI
 	for cursor.Next(ctx) {
 		var evt domain.Event
 		if err := cursor.Decode(&evt); err != nil {
-			r.logger.Error("failed to decode event", "error", err)
+			r.logger.Error(ctx, "failed to decode event", "error", err)
 			return nil, err
 		}
 		events = append(events, evt)
@@ -104,6 +105,6 @@ func (r *mongoEventStatsRepo) GetEventsWithFilters(ctx context.Context, projectI
 		return nil, err
 	}
 
-	r.logger.Debug("events retrieved with filters", "projectID", projectID, "count", len(events))
+	r.logger.Debug(ctx, "events retrieved with filters", "projectID", projectID, "count", len(events))
 	return events, nil
 }

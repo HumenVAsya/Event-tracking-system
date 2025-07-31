@@ -38,12 +38,12 @@ func (m *MockCollection) DeleteOne(ctx context.Context, filter interface{},
 
 type MockLogger struct{}
 
-func (l *MockLogger) Info(msg string, args ...any)           {}
-func (l *MockLogger) Error(msg string, args ...any)          {}
-func (l *MockLogger) Debug(msg string, args ...any)          {}
-func (l *MockLogger) Warn(msg string, args ...any)           {}
-func (l *MockLogger) With(args ...any) logger.Interface      { return l }
-func (l *MockLogger) WithGroup(name string) logger.Interface { return l }
+func (l *MockLogger) Info(ctx context.Context, msg string, args ...any)  {}
+func (l *MockLogger) Error(ctx context.Context, msg string, args ...any) {}
+func (l *MockLogger) Debug(ctx context.Context, msg string, args ...any) {}
+func (l *MockLogger) Warn(ctx context.Context, msg string, args ...any)  {}
+func (l *MockLogger) With(args ...any) logger.Interface                  { return l }
+func (l *MockLogger) WithGroup(name string) logger.Interface             { return l }
 
 func TestInsert(t *testing.T) {
 	mockCol := new(MockCollection)

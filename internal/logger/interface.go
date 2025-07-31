@@ -1,15 +1,16 @@
 package logger
 
 import (
+	"context"
 	"log/slog"
 	"os"
 )
 
 type Interface interface {
-	Info(msg string, args ...any)
-	Error(msg string, args ...any)
-	Debug(msg string, args ...any)
-	Warn(msg string, args ...any)
+	Info(ctx context.Context, msg string, args ...any)
+	Error(ctx context.Context, msg string, args ...any)
+	Debug(ctx context.Context, msg string, args ...any)
+	Warn(ctx context.Context, msg string, args ...any)
 	With(args ...any) Interface
 	WithGroup(name string) Interface
 }
@@ -41,20 +42,20 @@ func NewLogger(env string) Interface {
 	}
 }
 
-func (l *logger) Info(msg string, args ...any) {
-	l.Logger.Info(msg, args...)
+func (l *logger) Info(ctx context.Context, msg string, args ...any) {
+	l.InfoContext(ctx, msg, args...)
 }
 
-func (l *logger) Error(msg string, args ...any) {
-	l.Logger.Error(msg, args...)
+func (l *logger) Error(ctx context.Context, msg string, args ...any) {
+	l.ErrorContext(ctx, msg, args...)
 }
 
-func (l *logger) Debug(msg string, args ...any) {
-	l.Logger.Debug(msg, args...)
+func (l *logger) Debug(ctx context.Context, msg string, args ...any) {
+	l.DebugContext(ctx, msg, args...)
 }
 
-func (l *logger) Warn(msg string, args ...any) {
-	l.Logger.Warn(msg, args...)
+func (l *logger) Warn(ctx context.Context, msg string, args ...any) {
+	l.WarnContext(ctx, msg, args...)
 }
 
 func (l *logger) With(args ...any) Interface {

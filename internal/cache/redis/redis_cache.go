@@ -13,7 +13,6 @@ import (
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 )
 
-
 // T must be a type that can be JSON marshaled/unmarshaled.
 type RedisCache[T any] struct {
 	client *redis.Client
@@ -45,18 +44,19 @@ func (rc *RedisCache[T]) Get(ctx context.Context, key string) (T, bool) {
 		if errors.Is(err, redis.Nil) {
 			return zero, false
 		}
-		rc.logger.Error("Redis Get error", "key", fullKey, "error", err)
+		rc.logger.Error(ctx, "Redis Get error", "key", fullKey, "error", err)
 		return zero, false
 	}
 
 	var data T
 	if err := json.Unmarshal(val, &data); err != nil {
-		rc.logger.Error("JSON Unmarshal error", "key", fullKey, "error", err)
+		rc.logger.Error(ctx, "JSON Unmarshal error", "key", fullKey, "error", err)
 		return zero, false
 	}
+
+	rc.logger.Debug(ctx, "Redis Get successful", "key", fullKey, "data", data)
 	return data, true
 }
-
 
 // If duration is 0, the item never expires. If duration is negative, the item expires immediately.
 func (rc *RedisCache[T]) Set(ctx context.Context, key string, value T, duration time.Duration) error {
@@ -64,13 +64,17 @@ func (rc *RedisCache[T]) Set(ctx context.Context, key string, value T, duration 
 
 	jsonValue, err := json.Marshal(value)
 	if err != nil {
+		rc.logger.Error(ctx, "JSON Marshal error", "key", fullKey, "error", err)
 		return fmt.Errorf("failed to marshal value to JSON: %w", err)
 	}
 
 	cmd := rc.client.Set(ctx, fullKey, jsonValue, duration)
 	if cmd.Err() != nil {
+		rc.logger.Error(ctx, "Redis Set error", "key", fullKey, "error", cmd.Err())
 		return fmt.Errorf("failed to set key '%s' in Redis: %w", fullKey, cmd.Err())
 	}
+
+	rc.logger.Debug(ctx, "Redis Set successful", "key", fullKey, "value", value, "duration", duration)
 	return nil
 }
 
@@ -78,9 +82,11 @@ func (rc *RedisCache[T]) Delete(ctx context.Context, key string) bool {
 	fullKey := rc.getKey(key)
 	cmd := rc.client.Del(ctx, fullKey)
 	if cmd.Err() != nil {
-		rc.logger.Error("Redis Delete error", "key", fullKey, "error", cmd.Err())
+		rc.logger.Error(ctx, "Redis Delete error", "key", fullKey, "error", cmd.Err())
 		return false
 	}
+
+	rc.logger.Debug(ctx, "Redis Delete successful", "key", fullKey)
 	return cmd.Val() > 0
 }
 
@@ -88,16 +94,15 @@ func (rc *RedisCache[T]) Contains(ctx context.Context, key string) bool {
 	fullKey := rc.getKey(key)
 	cmd := rc.client.Exists(ctx, fullKey)
 	if cmd.Err() != nil {
-		rc.logger.Error("Redis Exists error", "key", fullKey, "error", cmd.Err())
+		rc.logger.Error(ctx, "Redis Contains error", "key", fullKey, "error", cmd.Err())
 		return false
 	}
 	return cmd.Val() == 1
 }
 
-
 func (rc *RedisCache[T]) Clear(ctx context.Context) error {
 	if rc.prefix == "" {
-		rc.logger.Warn("Clearing entire Redis database (FLUSHDB) as no prefix is set for RedisCache.")
+		rc.logger.Warn(ctx, "Clearing Redis cache without a prefix will delete all keys in the database")
 		return rc.client.FlushDB(ctx).Err()
 	}
 
@@ -108,14 +113,14 @@ func (rc *RedisCache[T]) Clear(ctx context.Context) error {
 	for {
 		keys, cursor, err = rc.client.Scan(ctx, cursor, rc.prefix+"*", 100).Result()
 		if err != nil {
-			rc.logger.Error("failed to scan keys in Redis", "error", err)
+			rc.logger.Error(ctx, "failed to scan keys in Redis", "error", err)
 			return fmt.Errorf("failed to scan keys in Redis: %w", err)
 		}
 
 		if len(keys) > 0 {
 			delCmd := rc.client.Del(ctx, keys...)
 			if delCmd.Err() != nil {
-				rc.logger.Error("failed to delete scanned keys from Redis", "error", delCmd.Err())
+				rc.logger.Error(ctx, "failed to delete scanned keys from Redis", "keys", keys, "error", delCmd.Err())
 				return fmt.Errorf("failed to delete scanned keys from Redis: %w", delCmd.Err())
 			}
 		}
@@ -124,6 +129,7 @@ func (rc *RedisCache[T]) Clear(ctx context.Context) error {
 			break
 		}
 	}
+	rc.logger.Debug(ctx, "Redis cache cleared", "prefix", rc.prefix)
 	return nil
 }
 
@@ -136,7 +142,7 @@ func (rc *RedisCache[T]) Keys(ctx context.Context) []string {
 	for {
 		keys, nextCursor, err := rc.client.Scan(ctx, cursor, pattern, 100).Result()
 		if err != nil {
-			rc.logger.Error("Redis Scan error", "error", err)
+			rc.logger.Error(ctx, "failed to scan keys in Redis", "error", err)
 			return nil
 		}
 
@@ -153,6 +159,7 @@ func (rc *RedisCache[T]) Keys(ctx context.Context) []string {
 			break
 		}
 	}
+	rc.logger.Debug(ctx, "Redis keys retrieved", "count", len(allKeys), "prefix", rc.prefix)
 	return allKeys
 }
 

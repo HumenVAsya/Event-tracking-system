@@ -26,8 +26,13 @@ import (
 func main() {
 	cfg := config.MustLoad()
 	appLogger := logger.NewLogger(cfg.Env)
-
 	ctx := context.Background()
+
+	postgreLogger := appLogger.WithGroup("PostgreSQL")
+	fsLogger := appLogger.WithGroup("Firestore")
+	redisLogger := appLogger.WithGroup("Redis")
+	serverLogger := appLogger.WithGroup("Server")
+
 	//  MongoDB setup
 	// mongoClient, err := mongodb.NewMongoStorage(cfg.MongoDB.URI, appLogger).Client(ctx)
 	// if err != nil {
@@ -39,26 +44,33 @@ func main() {
 	// Postgres setup
 	db, err := sql.Open(constants.Postgres, cfg.Postgres.ConnString)
 	if err != nil {
-		appLogger.Error("Failed to connect to PostgreSQL", "error", err)
+		postgreLogger.Error(
+			ctx,
+			"Failed to connect to PostgreSQL",
+			"error", err)
 	}
 	defer func() {
 		if err := db.Close(); err != nil {
-			appLogger.Error("Failed to close PostgreSQL connection", "error", err)
+			postgreLogger.Error(ctx, "Failed to close PostgreSQL connection", "error", err)
 		}
 	}()
+
+	postgreLogger.Info(ctx, "Connected to PostgreSQL")
 
 	// Firestore setup
 	firestoreClient := firestoredb.NewFireStoreClient(cfg.FireStore.ProjectID, appLogger)
 	fsClient, err := firestoreClient.Create(ctx)
 	if err != nil {
-		appLogger.Error("Failed to create Firestore client:", err)
+		fsLogger.Error(ctx, "Failed to create Firestore client:", err)
 		return
 	}
 	defer func() {
 		if err := fsClient.Close(); err != nil {
-			appLogger.Error("Failed to close Firestore client", "error", err)
+			fsLogger.Error(ctx, "Failed to close Firestore client", "error", err)
 		}
 	}()
+	
+	fsLogger.Info(ctx, "Connected to Firestore")
 
 	address := cfg.Redis.Host + ":" + cfg.Redis.Port
 	//Redis setup
@@ -70,17 +82,19 @@ func main() {
 
 	_, err = rdb.Ping(ctx).Result()
 	if err != nil {
-		appLogger.Error("Could not connect to Redis: %v", err)
+		redisLogger.Error(ctx, "Could not connect to Redis: %v", err)
 	}
+
+	redisLogger.Info(ctx, "Connected to Redis")
 
 	statsCache := cache.NewRedisCache[dto.StatsResponse](rdb, "stats", appLogger)
 	defer func() {
 		err := statsCache.Close(ctx)
 		if err != nil {
-			appLogger.Error("Error closing cache: %v", err)
+			redisLogger.Error(ctx, "Error closing cache: %v", err)
 		}
 	}()
-	statsCacheService := services.NewRedisStatsCacheService(statsCache)
+	statsCacheService := services.NewRedisStatsCacheService(statsCache, redisLogger)
 
 	// Repository layer
 	// eventRepo := mongo.NewMongoEventRepository(mdb, appLogger)
@@ -90,15 +104,15 @@ func main() {
 	projectRepo := postgres.NewPostgresProjectRepository(db, appLogger)
 
 	// Service layer
-	eventService := services.NewEventService(eventRepo, projectRepo)
-	projectService := services.NewProjectService(projectRepo)
+	eventService := services.NewEventService(eventRepo, projectRepo, serverLogger)
+	projectService := services.NewProjectService(projectRepo, serverLogger)
 	statsService := services.NewStatsService(statsRepo, statsCacheService, appLogger)
 
 	srv := server.NewServer(appLogger, eventService, projectService, statsService)
 
-	appLogger.Info("Server is running on http://localhost:3000")
+	serverLogger.Info(ctx, "Server is running on http://localhost:3000")
 	if err := http.ListenAndServe(constants.ServerPort, srv.Handler); err != nil {
-		appLogger.Error("Server failed to start", "error", err)
+		serverLogger.Error(ctx, "Server failed to start", "error", err)
 	}
 
 	// if err := mongoClient.Disconnect(ctx); err != nil {
