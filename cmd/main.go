@@ -81,7 +81,7 @@ func main() {
 		appLogger.Warn(ctx, "Using default REDIS_PORT from constants", "port", redisPort)
 	}
 	
-	address := redisHost + ":" + redisPort
+	address := redisHost + redisPort
 	appLogger.Info(ctx, "Attempting to connect to Redis", "address", address)
 	
 	rdb := redis.NewClient(&redis.Options{
