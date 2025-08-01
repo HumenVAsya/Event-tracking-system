@@ -14,6 +14,7 @@ import (
 	errorResponse "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/models/error"
 	// mongoRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	firestoreRepo "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/firestore"
+	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/pubsub"
 )
 
 type EventService interface {
@@ -25,14 +26,16 @@ type EventService interface {
 type eventService struct {
 	eventRepo   firestoreRepo.EventRepository
 	projectRepo postgres.ProjectRepository
+	eventPublisher pubsub.EventPublisher	
 	logger      logger.Interface
 }
 
-func NewEventService(eventRepo firestoreRepo.EventRepository, projectRepo postgres.ProjectRepository, log logger.Interface) EventService {
+func NewEventService(eventRepo firestoreRepo.EventRepository, projectRepo postgres.ProjectRepository, publisher pubsub.EventPublisher, log logger.Interface) EventService {
 	return &eventService{
 		eventRepo:   eventRepo,
 		projectRepo: projectRepo,
 		logger:      log,
+		eventPublisher: publisher,
 	}
 }
 
@@ -81,8 +84,9 @@ func (s *eventService) CreateEvent(ctx context.Context, req *dto.CreateEventRequ
 
 	evt := mappers.MapCreateEventRequestToDomain(req)
 
-	if err := s.eventRepo.Insert(ctx, evt); err != nil {
-		s.logger.Error(ctx, "failed to insert event", "error", err, "event", evt)
+	_, err = s.eventPublisher.PublishEvent(ctx, *evt)
+	if err != nil {
+		s.logger.Error(ctx, "failed to publish event", "error", err, "event", evt)
 		return nil, err
 	}
 

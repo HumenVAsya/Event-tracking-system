@@ -132,4 +132,8 @@ curl -X DELETE http://localhost:3000/events/{event_id}
 
 curl -X GET http://localhost:3000/events
 
+curl -X GET http://localhost:3000/stats?project_id={project_id}
+
+curl -X GET http://localhost:3000/stats?project_id={project_id}&from={from_timestamp}&to={to_timestamp}
+
 ```

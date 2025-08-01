@@ -4,6 +4,7 @@ go 1.24.4
 
 require (
 	cloud.google.com/go/firestore v1.18.0
+	cloud.google.com/go/pubsub v1.45.1
 	github.com/DATA-DOG/go-sqlmock v1.5.2
 	github.com/brianvoe/gofakeit/v7 v7.3.0
 	github.com/go-redis/redis/v8 v8.11.5
@@ -16,6 +17,7 @@ require (
 	github.com/testcontainers/testcontainers-go v0.38.1-0.20250722081123-ec2c2f477bb9
 	go.mongodb.org/mongo-driver/v2 v2.2.2
 	google.golang.org/api v0.214.0
+	google.golang.org/api v0.214.0
 )
 
 require (
@@ -23,6 +25,7 @@ require (
 	cloud.google.com/go/auth v0.13.0 // indirect
 	cloud.google.com/go/auth/oauth2adapt v0.2.6 // indirect
 	cloud.google.com/go/compute/metadata v0.6.0 // indirect
+	cloud.google.com/go/iam v1.2.2 // indirect
 	cloud.google.com/go/longrunning v0.6.2 // indirect
 	dario.cat/mergo v1.0.1 // indirect
 	github.com/Azure/go-ansiterm v0.0.0-20210617225240-d185dfc1b5a1 // indirect
@@ -80,6 +83,7 @@ require (
 	github.com/xdg-go/stringprep v1.0.4 // indirect
 	github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78 // indirect
 	github.com/yusufpapurcu/wmi v1.2.4 // indirect
+	go.opencensus.io v0.24.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.1.0 // indirect
 	go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.54.0 // indirect
 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.54.0 // indirect

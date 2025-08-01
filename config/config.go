@@ -17,6 +17,7 @@ type Config struct {
 	MongoDB    MongoDB
 	FireStore  FireStore
 	Redis	   Redis
+	Pubsub     Pubsub
 }
 
 type HTTPServer struct {
@@ -49,6 +50,12 @@ type Redis struct {
 	Password string
 }
 
+type Pubsub struct{
+	ProjectID string
+	TopicName string
+	SubName   string	
+}
+
 func MustLoad() *Config {
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found or error loading it:", err)
@@ -77,6 +84,11 @@ func MustLoad() *Config {
 			Host:     getEnv("REDIS_HOST", constants.RedisHost),
 			Port:     getEnv("REDIS_PORT", constants.RedisPort),
 			Password: getEnv("REDIS_PASSWORD", ""),
+		},
+		Pubsub: Pubsub{
+			ProjectID: getEnv("PUBSUB_PROJECT_ID", ""),
+			TopicName: getEnv("PUBSUB_TOPIC_NAME", ""),
+			SubName:   getEnv("PUBSUB_SUB_NAME", ""),
 		},
 	}
 

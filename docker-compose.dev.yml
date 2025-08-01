@@ -8,8 +8,6 @@
     depends_on:
       postgres:
         condition: service_healthy
-      mongo:
-        condition: service_healthy
       redis:
         condition: service_healthy
       firestore_emulator:
@@ -23,6 +21,10 @@
       PG_CONN_STRING: host=postgres port=5432 user=${PG_USER} password=${PG_PASSWORD} dbname=${PG_DB_NAME} sslmode=disable
       FIRESTORE_EMULATOR_HOST: firestore_emulator:8080
       FIRESTORE_PROJECT_ID: my-test-project
+      PUBSUB_EMULATOR_HOST: pubsub-emulator:8085
+      PUBSUB_PROJECT_ID:   test-event-project
+      PUBSUB_TOPIC_NAME:   test-eveent-topic
+      PUBSUB_SUB_NAME:     test-event-sub
       REDIS_HOST: redis
       REDIS_PORT: 6379
     healthcheck:
@@ -32,24 +34,16 @@
       retries: 3
       start_period: 40s
 
-  mongo:
-    image: mongo:7.0
-    container_name: mongodb
-    restart: always
+  pubsub-emulator:
+    image: messagebird/gcloud-pubsub-emulator:latest
+    container_name: pubsub-emulator
     ports:
-      - "27017:27017"
-    env_file:
-      - ./.env
+      - "8085:8085"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
-    volumes:
-      - mongo-data:/data/db
-    healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017 --quiet
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      PUBSUB_PROJECT_ID: test-event-project
+    command: >
+      /bin/sh -c
+      "gcloud beta emulators pubsub start --host-port 0.0.0.0:8085 --project=${PUBSUB_PROJECT_ID}"
 
   postgres:
     image: postgres:16-alpine
