@@ -27,7 +27,7 @@ func InitPubSub(ctx context.Context, projectId, topicName, subName string) (*Pub
 		if status.Code(err) == codes.AlreadyExists {
 			topic = client.Topic(topicName)
 		} else {
-			return nil, fmt.Errorf("Cant create topic: %v", err)
+			return nil, fmt.Errorf("topic creation failed: %v", err)
 		}
 	}
 
@@ -37,7 +37,7 @@ func InitPubSub(ctx context.Context, projectId, topicName, subName string) (*Pub
 		if status.Code(err) == codes.AlreadyExists {
 			sub = client.Subscription(subName)
 		} else {
-			return nil, fmt.Errorf("Cant create subscribtion: %v", err)
+			return nil, fmt.Errorf("subscribtion creation failed: %v", err)
 		}
 	}
 
@@ -50,6 +50,6 @@ func InitPubSub(ctx context.Context, projectId, topicName, subName string) (*Pub
 
 func (ps *PubSubSetup) Close() {
 	if ps != nil && ps.Client != nil {
-		ps.Client.Close()
+		_ = ps.Client.Close()
 	}
 }
