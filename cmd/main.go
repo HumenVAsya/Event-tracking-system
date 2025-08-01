@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"os"
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/constants"
 
@@ -12,12 +13,14 @@ import (
 
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/config"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/dto"
-	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/cache/redis"
+	cache "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/cache/redis"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/firestoredb"
+
 	// "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/database/mongodb"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/logger"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/internal/server"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/firestore"
+
 	// "gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/mongo"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/repositories/postgres"
 	"gitlab.com/headway-inc/platform/internship-backend-track/team-projects/gopher-inc/event-tracking-system/services"
@@ -72,8 +75,25 @@ func main() {
 	
 	fsLogger.Info(ctx, "Connected to Firestore")
 
-	address := cfg.Redis.Host + ":" + cfg.Redis.Port
 	//Redis setup
+	redisHost := os.Getenv("REDIS_HOST")
+	redisPort := os.Getenv("REDIS_PORT")
+	
+	// Debug logging
+	appLogger.Info(ctx,"Redis environment variables", "REDIS_HOST", redisHost, "REDIS_PORT", redisPort)
+	
+	if redisHost == "" {
+		redisHost = constants.RedisHost
+		appLogger.Warn(ctx, "Using default REDIS_HOST from constants", "host", redisHost)
+	}
+	if redisPort == "" {
+		redisPort = constants.RedisPort
+		appLogger.Warn(ctx, "Using default REDIS_PORT from constants", "port", redisPort)
+	}
+	
+	address := redisHost + ":" + redisPort
+	appLogger.Info(ctx, "Attempting to connect to Redis", "address", address)
+	
 	rdb := redis.NewClient(&redis.Options{
 		Addr:     address,
 		Password: cfg.Redis.Password,
@@ -94,6 +114,7 @@ func main() {
 			redisLogger.Error(ctx, "Error closing cache: %v", err)
 		}
 	}()
+	
 	statsCacheService := services.NewRedisStatsCacheService(statsCache, redisLogger)
 
 	// Repository layer
@@ -109,6 +130,7 @@ func main() {
 	statsService := services.NewStatsService(statsRepo, statsCacheService, appLogger)
 
 	srv := server.NewServer(appLogger, eventService, projectService, statsService)
+
 
 	serverLogger.Info(ctx, "Server is running on http://localhost:3000")
 	if err := http.ListenAndServe(constants.ServerPort, srv.Handler); err != nil {

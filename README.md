@@ -25,7 +25,40 @@ sudo docker compose down --volumes --remove-orphans \
 To run Firestore locally for development purposes, you can use the Firestore emulator. Make sure you have the Google Cloud SDK installed and configured. You can follow the instructions here:
 https://cloud.google.com/firestore/native/docs/emulator
 
-Add environment variable `FIRESTORE_EMULATOR_HOST` to your `.env` file:
+## Environment Variables
+
+The application uses the following environment variables:
+
+### Local Development (.env file)
+
+```
+ENV=local
+SERVER_ADDRESS=:3000
+LOG_LEVEL=info
+PG_CONN_STRING=postgres://user:password@localhost:5432/event_tracking_system?sslmode=disable
+MONGODB_URI=mongodb://localhost:27017
+MONGODB_DATABASE=event_tracking_system
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8886
+FIRESTORE_PROJECT_ID=my-test-project
+REDIS_PASSWORD=
+```
+
+### Production (Cloud Run)
+
+The following environment variables are automatically configured in Cloud Run:
+
+- `ENV=production`
+- `SERVER_ADDRESS=:3000`
+- `LOG_LEVEL=info`
+- `PG_CONN_STRING` - PostgreSQL connection string
+- `MONGODB_URI` - MongoDB connection URI
+- `MONGODB_DATABASE=event_tracking_system`
+- `FIRESTORE_PROJECT_ID` - Google Cloud Project ID
+- `REDIS_PASSWORD` - Redis password
+- `GOOGLE_CLOUD_PROJECT` - Google Cloud Project ID
+- `PUBSUB_TOPIC` - Pub/Sub topic name
+
+For local Firestore development, add environment variable `FIRESTORE_EMULATOR_HOST` to your `.env` file:
 
 ```
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8886
@@ -36,6 +69,7 @@ To start the Firestore emulator, use the following command:
 ```bash
 gcloud emulators firestore start --host-port=127.0.0.1:8886
 ```
+
 > **⚠️ Troubleshooting Tip:**  
 > If you encounter any issues, try changing the port to one that is not currently in use.
 
