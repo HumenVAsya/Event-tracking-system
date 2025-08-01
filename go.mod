@@ -17,6 +17,7 @@ require (
 	github.com/testcontainers/testcontainers-go v0.38.1-0.20250722081123-ec2c2f477bb9
 	go.mongodb.org/mongo-driver/v2 v2.2.2
 	google.golang.org/api v0.214.0
+	google.golang.org/api v0.214.0
 )
 
 require (

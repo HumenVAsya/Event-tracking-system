@@ -13,7 +13,7 @@
       firestore_emulator:
         condition: service_started
     ports:
-      - "3000:3000"
+      - "3000:8080"
     env_file:
       - ./.env
     environment:
@@ -25,6 +25,8 @@
       PUBSUB_PROJECT_ID:   test-event-project
       PUBSUB_TOPIC_NAME:   test-eveent-topic
       PUBSUB_SUB_NAME:     test-event-sub
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
       interval: 30s
@@ -79,7 +81,7 @@
     volumes:
       - redis_data:/data
     healthcheck:
-      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -95,13 +97,13 @@
     restart: always
     ports:
       - "8080:8080"
-      - "4000:4000"  # Emulator UI
-      - "9150:9150"  # Emulator UI websocket
+      - "4000:4000" # Emulator UI
+      - "9150:9150" # Emulator UI websocket
     environment:
       FIRESTORE_EMULATOR_HOST: "0.0.0.0:8080"
       FIREBASE_PROJECT: "my-test-project"
       GCLOUD_PROJECT: "my-test-project"
-      FORCE_COLOR: 'true'
+      FORCE_COLOR: "true"
       DATA_DIRECTORY: "/srv/firebase/data"
     volumes:
       - firestore_data:/srv/firebase/data
