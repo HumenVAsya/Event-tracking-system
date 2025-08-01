@@ -108,7 +108,11 @@ func main() {
 
 	eventService := services.NewEventService(eventRepo, projectRepo, eventPublisher, serverLogger)
 	eventProcessorService := services.NewEventProcessorService(eventRepo, eventSubscriber)
-	go eventProcessorService.Start(ctx)
+	go func() {
+		if err := eventProcessorService.Start(ctx); err != nil {
+			appLogger.Error(ctx, "event processor stopped with error: %v", err)
+		}
+	}()
 
 	statsService := services.NewStatsService(statsRepo, statsCacheService, appLogger)
 
